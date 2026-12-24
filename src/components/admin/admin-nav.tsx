@@ -31,7 +31,7 @@ export function AdminNav({ pendingOrders }: { pendingOrders: number }) {
             </svg>
             {item.label}
             {item.href === "/admin/pedidos" && pendingOrders > 0 && (
-              <span className="ml-auto rounded-full bg-caramel-300 px-2 py-0.5 text-xs font-black text-plum">{pendingOrders}</span>
+              <span className="ml-auto rounded-full bg-pink-300 px-2 py-0.5 text-xs font-black text-plum">{pendingOrders}</span>
             )}
           </Link>
         );

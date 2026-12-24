@@ -45,12 +45,12 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="scroll-row -mx-4 gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           {tabs.map((t) => (
             <Link
               key={t.value}
               href={`/admin/produtos?${new URLSearchParams({ ...(t.value ? { status: t.value } : {}), ...(q ? { q } : {}) })}`}
-              className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold ${
+              className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold whitespace-nowrap ${
                 status === t.value ? "border-plum bg-lilac-300" : "border-plum/10 bg-white hover:border-plum"
               }`}
             >
@@ -58,7 +58,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
             </Link>
           ))}
         </div>
-        <form className="flex gap-2">
+        <form className="flex w-full gap-2 sm:w-auto">
           {status && <input type="hidden" name="status" value={status} />}
           <input name="q" defaultValue={q} placeholder="Buscar produto…" className="input py-2" />
           <button className="btn btn-light btn-sm">Buscar</button>
@@ -74,7 +74,30 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
             </Link>
           </Empty>
         ) : (
-          <div className="-mx-2 overflow-x-auto">
+          <>
+            {/* Celular: lista em cartões */}
+            <ul className="-my-1 divide-y divide-plum/10 md:hidden">
+              {products.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/admin/produtos/${p.id}`} className="flex items-center gap-3 py-3 active:bg-paper">
+                    <ProductImage src={p.images[0]?.url} alt={p.name} seed={p.slug} className="size-14 shrink-0 rounded-xl" sizes="56px" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 font-bold">
+                        <span className="truncate">{p.name}</span>
+                        {p.featured && <span aria-label="Destaque">⭐</span>}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-plum-soft">
+                        <span className="font-black text-plum">{formatBRL(p.priceCents)}</span>
+                        <span>·</span>
+                        {p.madeToOrder ? <span>Sob encomenda</span> : <span className={p.stock <= 2 ? "font-bold text-rose-700" : ""}>{p.stock} un.</span>}
+                      </span>
+                    </span>
+                    <StatusChip map={PRODUCT_STATUS} value={p.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="-mx-2 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="text-xs tracking-wider text-plum-soft uppercase">
@@ -139,6 +162,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Panel>
     </>

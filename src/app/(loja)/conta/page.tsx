@@ -27,7 +27,7 @@ export default async function AccountPage() {
         </div>
         <div className="flex gap-2">
           {user.role === "ADMIN" && (
-            <Link href="/admin" className="btn btn-sage btn-sm">
+            <Link href="/admin" className="btn btn-mint btn-sm">
               Painel administrativo
             </Link>
           )}

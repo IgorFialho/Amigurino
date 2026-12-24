@@ -388,7 +388,7 @@ function Toggle({
         checked={checked}
         onChange={onChange ? (e) => onChange(e.target.checked) : undefined}
       />
-      <span className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full border-2 border-plum bg-paper transition-colors peer-checked:bg-sage-400 peer-focus-visible:ring-4 peer-focus-visible:ring-lilac-200 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:border-2 after:border-plum after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
+      <span className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full border-2 border-plum bg-paper transition-colors peer-checked:bg-mint-400 peer-focus-visible:ring-4 peer-focus-visible:ring-lilac-200 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:border-2 after:border-plum after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
       <span>
         <span className="block font-bold">{label}</span>
         {hint && <span className="hint">{hint}</span>}

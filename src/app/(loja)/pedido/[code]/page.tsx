@@ -44,7 +44,7 @@ export default async function OrderPage({
   return (
     <div className="mx-auto max-w-5xl px-4 pt-12 sm:px-6">
       {sp.pago && order.status === "PAID" && (
-        <div className="mb-8 rounded-[2rem] border-2 border-plum bg-sage-200 p-6 text-center shadow-pop">
+        <div className="mb-8 rounded-[2rem] border-2 border-plum bg-mint-200 p-6 text-center shadow-pop">
           <p className="font-display text-3xl italic">Obaaa! Pagamento confirmado 🧶</p>
           <p className="mt-1 text-plum-soft">Seu bichinho já entrou na fila do carinho. Você acompanha tudo por aqui.</p>
         </div>
@@ -107,7 +107,7 @@ export default async function OrderPage({
       )}
 
       {order.trackingCode && (
-        <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border-2 border-plum bg-sage-100 p-6">
+        <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border-2 border-plum bg-mint-100 p-6">
           <div>
             <span className="eyebrow">Código de rastreio</span>
             <p className="mt-1 font-mono text-2xl font-bold">{order.trackingCode}</p>

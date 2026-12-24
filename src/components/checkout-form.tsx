@@ -165,7 +165,7 @@ export function CheckoutForm({ defaults, email, demo }: { defaults: Defaults; em
           <Step n={3} /> Pagamento
         </h2>
         {demo ? (
-          <p className="rounded-2xl border-2 border-dashed border-caramel-400 bg-caramel-50 p-4 text-sm">
+          <p className="rounded-2xl border-2 border-dashed border-pink-400 bg-pink-50 p-4 text-sm">
             <strong>Modo demonstração:</strong> o Mercado Pago ainda não foi configurado, então o pagamento será simulado
             na próxima tela. Nenhuma cobrança real acontece.
           </p>

@@ -53,8 +53,8 @@ export default async function AdminDashboard() {
 
   const tiles = [
     { label: "Faturamento no mês", value: formatBRL(revenue), note: `${monthAgg._count} pedidos pagos`, bg: "bg-lilac-200" },
-    { label: "Ticket médio", value: formatBRL(ticket), note: "no mês", bg: "bg-sage-200" },
-    { label: "Para preparar", value: String(toPrepare), note: "pagos ou em produção", bg: "bg-caramel-200", href: "/admin/pedidos?status=PAID" },
+    { label: "Ticket médio", value: formatBRL(ticket), note: "no mês", bg: "bg-mint-200" },
+    { label: "Para preparar", value: String(toPrepare), note: "pagos ou em produção", bg: "bg-pink-200", href: "/admin/pedidos?status=PAID" },
     { label: "Aguardando pagamento", value: String(awaitingPayment), note: `${published} produtos publicados`, bg: "bg-white", href: "/admin/pedidos?status=PENDING_PAYMENT" },
   ];
 
@@ -70,16 +70,16 @@ export default async function AdminDashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         {tiles.map((t) => {
           const body = (
             <>
-              <p className="text-sm font-bold text-plum-soft">{t.label}</p>
-              <p className="mt-2 font-display text-4xl font-semibold tracking-tight">{t.value}</p>
-              <p className="mt-1 text-sm text-plum-soft">{t.note}</p>
+              <p className="text-xs font-bold text-plum-soft md:text-sm">{t.label}</p>
+              <p className="mt-1 font-display text-2xl font-semibold tracking-tight md:mt-2 md:text-4xl">{t.value}</p>
+              <p className="mt-1 text-xs text-plum-soft md:text-sm">{t.note}</p>
             </>
           );
-          const cls = `rounded-3xl border-2 border-plum p-5 ${t.bg}`;
+          const cls = `rounded-3xl border-2 border-plum p-4 md:p-5 ${t.bg}`;
           return t.href ? (
             <Link key={t.label} href={t.href} className={`${cls} transition-transform hover:-translate-y-0.5 hover:shadow-pop-sm`}>
               {body}
@@ -143,7 +143,7 @@ export default async function AdminDashboard() {
                 <li key={p.id}>
                   <Link href={`/admin/produtos/${p.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-paper/60">
                     <span className="font-bold">{p.name}</span>
-                    <span className={`chip ${p.stock === 0 ? "bg-rose-100 text-rose-800" : "bg-caramel-100 text-caramel-700"}`}>
+                    <span className={`chip ${p.stock === 0 ? "bg-rose-100 text-rose-800" : "bg-pink-100 text-pink-700"}`}>
                       {p.stock === 0 ? "Esgotado" : `${p.stock} em estoque`}
                     </span>
                   </Link>

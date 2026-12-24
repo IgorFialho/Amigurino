@@ -32,7 +32,29 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
         {users.length === 0 ? (
           <Empty>Nenhum cliente encontrado.</Empty>
         ) : (
-          <div className="-mx-2 overflow-x-auto">
+          <>
+            {/* Celular: lista em cartões */}
+            <ul className="-my-1 divide-y divide-plum/10 md:hidden">
+              {users.map((u) => (
+                <li key={u.id} className="py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold">
+                        {u.name}
+                        {u.role === "ADMIN" && <span className="chip ml-2 bg-lilac-200">admin</span>}
+                      </p>
+                      <p className="truncate text-sm text-plum-soft">{u.email}</p>
+                      {u.phone && <p className="text-xs text-plum-soft">{u.phone}</p>}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-black tabular-nums">{formatBRL(u.orders.reduce((s, o) => s + o.totalCents, 0))}</p>
+                      <p className="text-xs text-plum-soft">{u.orders.length} pedido(s)</p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="-mx-2 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="text-xs tracking-wider text-plum-soft uppercase">
@@ -83,6 +105,7 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Panel>
     </>

@@ -41,7 +41,7 @@ export function FormMessage({ state }: { state?: { error?: string; success?: str
     <p
       role={state.error ? "alert" : "status"}
       className={`rounded-2xl border-2 px-4 py-3 text-sm font-bold ${
-        state.error ? "border-rose-300 bg-rose-50 text-rose-800" : "border-sage-300 bg-sage-50 text-sage-800"
+        state.error ? "border-rose-300 bg-rose-50 text-rose-800" : "border-mint-300 bg-mint-50 text-mint-800"
       }`}
     >
       {state.error ?? state.success}

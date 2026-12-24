@@ -25,7 +25,6 @@ export default async function AboutPage() {
           <span className="eyebrow">Quem faz</span>
           <h1
             className="mt-3 font-display text-5xl leading-[1.02] font-medium tracking-tight md:text-6xl"
-            style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
           >
             Prazer, sou <em className="squiggle font-semibold">{s.creatorName}</em>.
           </h1>
@@ -35,7 +34,7 @@ export default async function AboutPage() {
               Ver os bichinhos
             </Link>
             {wa && (
-              <a href={wa} target="_blank" rel="noreferrer" className="btn btn-sage">
+              <a href={wa} target="_blank" rel="noreferrer" className="btn btn-mint">
                 Encomendar pelo WhatsApp
               </a>
             )}
@@ -51,8 +50,8 @@ export default async function AboutPage() {
       <section className="mt-28 grid gap-6 md:grid-cols-3">
         {[
           ["Fios que abraçam", "Uso fios macios e antialérgicos, gostosos de apertar e seguros para os pequenos.", "bg-lilac-200"],
-          ["Olhos com trava", "Olhinhos de segurança com trava e costuras reforçadas, pra aguentar muito carinho.", "bg-sage-200"],
-          ["Do seu jeitinho", "Cores, tamanhos, roupinhas e até o nome bordado: a gente cria juntos.", "bg-caramel-200"],
+          ["Olhos com trava", "Olhinhos de segurança com trava e costuras reforçadas, pra aguentar muito carinho.", "bg-mint-200"],
+          ["Do seu jeitinho", "Cores, tamanhos, roupinhas e até o nome bordado: a gente cria juntos.", "bg-pink-200"],
         ].map(([title, text, bg]) => (
           <div key={title} className={`relative rounded-[2rem] border-2 border-plum p-7 ${bg}`}>
             <YarnBall className="size-10" fill="var(--color-cream)" />

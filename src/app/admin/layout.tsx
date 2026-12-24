@@ -16,8 +16,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="bg-plum text-cream lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="flex items-center justify-between gap-3 px-5 py-5">
-          <Logo light />
+        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-5">
+          <Logo onDark className="h-8 lg:h-10" />
           <span className="rounded-full bg-lilac-300 px-2 py-0.5 text-[0.65rem] font-black tracking-widest text-plum uppercase">admin</span>
         </div>
         <div className="px-3 pb-3 lg:flex-1">
@@ -25,7 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
         <div className="hidden space-y-3 border-t border-white/10 p-5 text-sm lg:block">
           {paymentsMode() === "DEMO" && (
-            <p className="rounded-xl bg-caramel-300/20 p-3 text-xs text-caramel-100">
+            <p className="rounded-xl bg-pink-300/20 p-3 text-xs text-pink-100">
               Pagamentos em <strong>modo demonstração</strong>. Configure o Mercado Pago no .env para vender de verdade.
             </p>
           )}
@@ -40,7 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </aside>
-      <main className="min-w-0 px-4 py-8 sm:px-8 lg:py-10">{children}</main>
+      <main className="min-w-0 px-4 py-6 sm:px-8 lg:py-10">{children}</main>
     </div>
   );
 }

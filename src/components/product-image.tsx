@@ -3,8 +3,10 @@ import { YarnBall } from "./brand";
 
 const TINTS = [
   { bg: "bg-lilac-200", ball: "var(--color-lilac-400)" },
-  { bg: "bg-sage-200", ball: "var(--color-sage-400)" },
-  { bg: "bg-caramel-200", ball: "var(--color-caramel-400)" },
+  { bg: "bg-mint-200", ball: "var(--color-mint-400)" },
+  { bg: "bg-pink-200", ball: "var(--color-pink-400)" },
+  { bg: "bg-sky-200", ball: "var(--color-sky-400)" },
+  { bg: "bg-butter-200", ball: "var(--color-butter-400)" },
 ];
 
 export function tintFor(seed: string) {

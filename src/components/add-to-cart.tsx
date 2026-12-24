@@ -50,7 +50,7 @@ export function AddToCart({ productId, maxQty }: { productId: string; maxQty: nu
         <div
           key={state.at}
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-plum bg-sage-200 px-4 py-3 animate-wiggle"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-plum bg-mint-200 px-4 py-3 animate-wiggle"
         >
           <span className="font-bold">🧶 Na sacola! Ele já está te esperando.</span>
           <Link href="/carrinho" className="btn btn-light btn-sm">

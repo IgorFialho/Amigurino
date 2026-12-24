@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Nunito } from "next/font/google";
+import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
+// Títulos: fonte arredondada, no mesmo espírito das letras "bolhinha" da logo
+const fredoka = Fredoka({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  axes: ["SOFT", "WONK", "opsz"],
-  style: ["normal", "italic"],
+  variable: "--font-fredoka",
 });
 
 const nunito = Nunito({
@@ -22,16 +21,25 @@ export const metadata: Metadata = {
   },
   description:
     "Amigurumis de crochê feitos à mão, ponto a ponto. Bichinhos únicos, macios e cheios de personalidade.",
-  icons: { icon: "/favicon.svg" },
+  openGraph: {
+    siteName: "Amigurino",
+    locale: "pt_BR",
+    type: "website",
+    images: ["/brand/logo-escura.png"],
+  },
+  // ícones: src/app/icon.png e src/app/apple-icon.png (gerados a partir do "A" da logo)
 };
 
 export const viewport: Viewport = {
-  themeColor: "#dcbcf8",
+  themeColor: "#fffaf3",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // permite usar a área segura do iPhone (barra inferior)
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${fraunces.variable} ${nunito.variable}`}>
+    <html lang="pt-BR" className={`${fredoka.variable} ${nunito.variable}`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

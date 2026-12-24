@@ -46,27 +46,36 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const activeCategory = categories.find((c) => c.slug === sp.categoria);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-      <header className="relative mb-10 overflow-hidden rounded-[2.5rem] border-2 border-plum bg-lilac-200 px-6 py-10 md:px-12 md:py-14">
+    <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:pt-12">
+      <header className="relative mb-5 overflow-hidden rounded-[2rem] border-2 border-plum bg-lilac-200 px-5 py-6 md:mb-10 md:rounded-[2.5rem] md:px-12 md:py-14">
         <div className="knit absolute inset-0" />
-        <YarnBall className="absolute -right-6 -bottom-8 size-40 rotate-12 opacity-80" fill="var(--color-lilac-400)" />
+        <YarnBall className="absolute -right-6 -bottom-8 size-28 rotate-12 opacity-80 md:size-40" fill="var(--color-lilac-400)" />
         <div className="relative">
           <span className="eyebrow">A turma toda</span>
-          <h1 className="mt-2 font-display text-5xl font-medium tracking-tight md:text-6xl">
+          <h1 className="mt-1 font-display text-4xl font-medium tracking-tight md:mt-2 md:text-6xl">
             {activeCategory ? activeCategory.name : filter ? filter.label : "Loja"}
           </h1>
-          {activeCategory?.description && <p className="mt-3 max-w-xl text-plum-soft">{activeCategory.description}</p>}
-          <form action="/loja" className="mt-6 flex max-w-lg gap-2">
+          {activeCategory?.description && <p className="mt-2 max-w-xl text-sm text-plum-soft md:mt-3 md:text-base">{activeCategory.description}</p>}
+          <form action="/loja" className="mt-4 flex max-w-lg gap-2 md:mt-6" role="search">
             {sp.categoria && <input type="hidden" name="categoria" value={sp.categoria} />}
             {sp.filtro && <input type="hidden" name="filtro" value={sp.filtro} />}
-            <input name="q" defaultValue={q} placeholder="Buscar um bichinho…" className="input border-plum bg-cream" aria-label="Buscar" />
-            <button className="btn btn-dark shrink-0">Buscar</button>
+            <input
+              name="q"
+              type="search"
+              defaultValue={q}
+              placeholder="Buscar um bichinho…"
+              className="input border-plum bg-cream py-2.5 md:py-3"
+              aria-label="Buscar"
+              enterKeyHint="search"
+            />
+            <button className="btn btn-dark shrink-0 px-4 md:px-6">Buscar</button>
           </form>
         </div>
       </header>
 
-      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
+      {/* Filtros: no celular, linhas com rolagem lateral; no desktop, quebram normalmente */}
+      <div className="-mx-4 mb-4 flex flex-col gap-2 sm:-mx-6 md:mx-0 md:mb-8 md:gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="scroll-row gap-2 px-4 py-1 sm:px-6 md:flex-wrap md:px-0">
           <FilterPill href={buildHref(sp, { categoria: undefined })} active={!sp.categoria}>
             Todas
           </FilterPill>
@@ -76,43 +85,44 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             </FilterPill>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="scroll-row gap-2 px-4 py-1 sm:px-6 md:flex-wrap md:px-0">
           {Object.entries(FILTERS).map(([key, f]) => (
             <FilterPill
               key={key}
               href={buildHref(sp, { filtro: sp.filtro === key ? undefined : key })}
               active={sp.filtro === key}
-              tone="sage"
+              tone="mint"
             >
               {f.label}
             </FilterPill>
           ))}
-          <span className="mx-1 hidden h-6 w-px bg-plum/20 sm:block" />
-          <details className="group relative">
-            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border-2 border-plum bg-white px-4 py-2 text-sm font-bold">
-              {order.label}
-              <svg viewBox="0 0 24 24" className="size-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <div className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-2xl border-2 border-plum bg-white shadow-pop">
-              {Object.entries(ORDERS).map(([key, o]) => (
-                <Link key={key} href={buildHref(sp, { ordem: key })} className="block px-4 py-2.5 text-sm font-semibold hover:bg-lilac-100">
-                  {o.label}
-                </Link>
-              ))}
-            </div>
-          </details>
         </div>
       </div>
 
-      <p className="mb-6 text-sm font-bold text-plum-soft">
-        {products.length} {products.length === 1 ? "bichinho encontrado" : "bichinhos encontrados"}
-        {q && <> para “{q}”</>}
-      </p>
+      <div className="mb-4 flex items-center justify-between gap-3 md:mb-6">
+        <p className="text-sm font-bold text-plum-soft">
+          {products.length} {products.length === 1 ? "bichinho" : "bichinhos"}
+          {q && <> para “{q}”</>}
+        </p>
+        <details className="group relative">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border-2 border-plum bg-white px-4 py-2 text-sm font-bold">
+            <span className="text-plum-soft">Ordenar:</span> {order.label}
+            <svg viewBox="0 0 24 24" className="size-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className="absolute right-0 z-20 mt-2 w-52 overflow-hidden rounded-2xl border-2 border-plum bg-white shadow-pop">
+            {Object.entries(ORDERS).map(([key, o]) => (
+              <Link key={key} href={buildHref(sp, { ordem: key })} className="block px-4 py-3 text-sm font-semibold hover:bg-lilac-100">
+                {o.label}
+              </Link>
+            ))}
+          </div>
+        </details>
+      </div>
 
       {products.length ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
           {products.map((p, i) => (
             <ProductCard key={p.id} product={p} index={i} />
           ))}
@@ -139,13 +149,13 @@ function FilterPill({
   href: string;
   active: boolean;
   children: React.ReactNode;
-  tone?: "lilac" | "sage";
+  tone?: "lilac" | "mint";
 }) {
-  const activeBg = tone === "sage" ? "bg-sage-300" : "bg-lilac-300";
+  const activeBg = tone === "mint" ? "bg-mint-300" : "bg-lilac-300";
   return (
     <Link
       href={href}
-      className={`rounded-full border-2 px-4 py-2 text-sm font-bold transition-colors ${
+      className={`rounded-full border-2 px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors ${
         active ? `border-plum ${activeBg} shadow-pop-sm` : "border-plum/15 bg-white hover:border-plum"
       }`}
     >

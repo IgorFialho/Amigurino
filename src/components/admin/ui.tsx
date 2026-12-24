@@ -12,14 +12,14 @@ export function PageHeader({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
       <div>
         {back && (
           <Link href={back.href} className="mb-2 inline-block text-sm font-bold text-plum-soft hover:text-plum">
             ← {back.label}
           </Link>
         )}
-        <h1 className="font-display text-4xl font-medium tracking-tight">{title}</h1>
+        <h1 className="font-display text-3xl font-medium tracking-tight md:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1 text-plum-soft">{subtitle}</p>}
       </div>
       {action}
@@ -29,7 +29,7 @@ export function PageHeader({
 
 export function Panel({ title, action, children, className = "" }: { title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-3xl border-2 border-plum/10 bg-white p-5 sm:p-6 ${className}`}>
+    <section className={`rounded-3xl border-2 border-plum/10 bg-white p-4 sm:p-6 ${className}`}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && <h2 className="font-display text-xl font-semibold">{title}</h2>}

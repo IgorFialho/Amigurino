@@ -31,7 +31,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
       <PageHeader title="Pedidos" subtitle="Acompanhe pagamentos, produção e envios." />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="scroll-row -mx-4 gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           <Tab href="/admin/pedidos" active={!status}>
             Todos
           </Tab>
@@ -41,7 +41,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
             </Tab>
           ))}
         </div>
-        <form className="flex gap-2">
+        <form className="flex w-full gap-2 sm:w-auto">
           {status && <input type="hidden" name="status" value={status} />}
           <input name="q" defaultValue={q} placeholder="Código, nome ou e-mail…" className="input py-2" />
           <button className="btn btn-light btn-sm">Buscar</button>
@@ -52,7 +52,27 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
         {orders.length === 0 ? (
           <Empty>Nenhum pedido encontrado.</Empty>
         ) : (
-          <div className="-mx-2 overflow-x-auto">
+          <>
+            {/* Celular: lista em cartões */}
+            <ul className="-my-1 divide-y divide-plum/10 md:hidden">
+              {orders.map((o) => (
+                <li key={o.id}>
+                  <Link href={`/admin/pedidos/${o.id}`} className="block py-3 active:bg-paper">
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="truncate font-bold">{o.customerName}</span>
+                      <span className="font-black tabular-nums">{formatBRL(o.totalCents)}</span>
+                    </span>
+                    <span className="mt-1 flex items-center justify-between gap-3 text-xs text-plum-soft">
+                      <span>
+                        {o.code} · {formatDate(o.createdAt)}
+                      </span>
+                      <StatusChip map={ORDER_STATUS} value={o.status} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="-mx-2 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="text-xs tracking-wider text-plum-soft uppercase">
@@ -90,6 +110,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Panel>
     </>
@@ -100,7 +121,7 @@ function Tab({ href, active, children }: { href: string; active: boolean; childr
   return (
     <Link
       href={href}
-      className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold ${active ? "border-plum bg-lilac-300" : "border-plum/10 bg-white hover:border-plum"}`}
+      className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold whitespace-nowrap ${active ? "border-plum bg-lilac-300" : "border-plum/10 bg-white hover:border-plum"}`}
     >
       {children}
     </Link>

@@ -31,7 +31,7 @@ export default async function EditProductPage({
         back={{ href: "/admin/produtos", label: "Produtos" }}
       />
       {salvo && (
-        <p className="mb-6 rounded-2xl border-2 border-sage-300 bg-sage-50 px-4 py-3 text-sm font-bold text-sage-800">
+        <p className="mb-6 rounded-2xl border-2 border-mint-300 bg-mint-50 px-4 py-3 text-sm font-bold text-mint-800">
           Produto criado! Você pode continuar editando abaixo.
         </p>
       )}

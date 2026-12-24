@@ -9,7 +9,7 @@ export function Summary({ subtotal, shipping, total }: { subtotal: number; shipp
       </div>
       <div className="flex justify-between">
         <dt className="text-plum-soft">Frete</dt>
-        <dd className="font-bold">{shipping === 0 ? <span className="text-sage-600">Grátis</span> : formatBRL(shipping)}</dd>
+        <dd className="font-bold">{shipping === 0 ? <span className="text-mint-600">Grátis</span> : formatBRL(shipping)}</dd>
       </div>
       <div className="flex justify-between border-t-2 border-dashed border-plum/20 pt-3 text-lg">
         <dt className="font-bold">Total</dt>

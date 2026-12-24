@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ProductImage } from "./product-image";
 
+/**
+ * Galeria em carrossel: no celular arrasta com o dedo (scroll-snap) e mostra bolinhas;
+ * no desktop, as miniaturas levam à foto escolhida.
+ */
 export function ProductGallery({
   images,
   name,
@@ -13,27 +17,68 @@ export function ProductGallery({
   seed: string;
 }) {
   const [active, setActive] = useState(0);
-  const current = images[active];
+  const track = useRef<HTMLDivElement>(null);
+
+  function goTo(i: number) {
+    const el = track.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    setActive(i);
+  }
+
+  const slides = images.length ? images : [{ id: "placeholder", url: "", alt: null }];
 
   return (
-    <div className="flex flex-col gap-4 lg:sticky lg:top-28 lg:self-start">
-      <div className="rounded-[2.25rem] border-2 border-plum bg-white p-3 shadow-pop-lg">
-        <ProductImage
-          src={current?.url}
-          alt={current?.alt || name}
-          seed={seed}
-          className="aspect-[4/5] rounded-[1.75rem]"
-          sizes="(min-width: 1024px) 640px, 95vw"
-          priority
-        />
+    <div className="-mx-4 flex flex-col gap-3 sm:mx-0 lg:sticky lg:top-28 lg:self-start">
+      <div className="relative border-y-2 border-plum bg-white sm:rounded-[2.25rem] sm:border-2 sm:p-3 sm:shadow-pop-lg">
+        <div
+          ref={track}
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:rounded-[1.75rem] [&::-webkit-scrollbar]:hidden"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const i = Math.round(el.scrollLeft / el.clientWidth);
+            if (i !== active) setActive(i);
+          }}
+          aria-roledescription="carrossel"
+        >
+          {slides.map((img, i) => (
+            <div key={img.id} className="w-full shrink-0 snap-center" aria-label={`Foto ${i + 1} de ${slides.length}`}>
+              <ProductImage
+                src={img.url || null}
+                alt={img.alt || name}
+                seed={seed}
+                className="aspect-square sm:aspect-[4/5]"
+                sizes="(min-width: 1024px) 640px, 100vw"
+                priority={i === 0}
+              />
+            </div>
+          ))}
+        </div>
+
+        {slides.length > 1 && (
+          <>
+            <span className="absolute top-3 right-3 rounded-full bg-plum/80 px-2.5 py-1 text-xs font-bold text-cream sm:hidden">
+              {active + 1}/{slides.length}
+            </span>
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5 sm:hidden" aria-hidden="true">
+              {slides.map((s, i) => (
+                <span
+                  key={s.id}
+                  className={`h-2 rounded-full border border-plum/40 transition-all ${i === active ? "w-5 bg-plum" : "w-2 bg-white/90"}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
+
       {images.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto pb-2">
+        <div className="hidden gap-3 overflow-x-auto pb-2 sm:flex">
           {images.map((img, i) => (
             <button
               key={img.id}
               type="button"
-              onClick={() => setActive(i)}
+              onClick={() => goTo(i)}
               className={`size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition-all ${
                 i === active ? "border-plum shadow-pop-sm" : "border-plum/15 opacity-70 hover:opacity-100"
               }`}

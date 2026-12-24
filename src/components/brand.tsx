@@ -1,4 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
+import logoClara from "../../public/brand/logo-clara.png";
+import logoClaraSimples from "../../public/brand/logo-clara-simples.png";
+import logoEscura from "../../public/brand/logo-escura.png";
+import logoEscuraSimples from "../../public/brand/logo-escura-simples.png";
 
 /** Novelo desenhado — o símbolo da marca. */
 export function YarnBall({
@@ -24,21 +29,53 @@ export function YarnBall({
   );
 }
 
-export function Logo({ className = "", light = false }: { className?: string; light?: boolean }) {
+/**
+ * Logo oficial da Amigurino.
+ * - `onDark`: arquivo original (contorno branco) — para fundos escuros.
+ * - padrão: mesma arte com contorno em ameixa — para fundos claros.
+ * - `withTagline`: inclui "Handmade Amigurumi" (use em tamanhos maiores).
+ */
+export function Logo({
+  className = "h-10 md:h-12",
+  onDark = false,
+  withTagline = false,
+  priority = false,
+}: {
+  className?: string;
+  onDark?: boolean;
+  withTagline?: boolean;
+  priority?: boolean;
+}) {
+  const src = onDark
+    ? withTagline
+      ? logoEscura
+      : logoEscuraSimples
+    : withTagline
+      ? logoClara
+      : logoClaraSimples;
   return (
-    <Link href="/" className={`group inline-flex items-center gap-2 ${className}`} aria-label="Amigurino — início">
+    <Link
+      href="/"
+      className={`group inline-flex shrink-0 items-center gap-1.5 md:gap-2 ${className}`}
+      aria-label="Amigurino — página inicial"
+    >
+      {/* Novelo ao lado da logo (gira ao passar o mouse) */}
       <YarnBall
-        className="size-9 transition-transform duration-500 group-hover:rotate-[200deg]"
-        stroke={light ? "var(--color-cream)" : "var(--color-plum)"}
-      />
-      <span
-        className={`font-display text-[1.65rem] leading-none font-semibold tracking-tight italic ${
-          light ? "text-cream" : "text-plum"
+        className={`aspect-square w-auto shrink-0 transition-transform duration-500 group-hover:rotate-[200deg] ${
+          withTagline ? "h-[48%]" : "h-[82%]"
         }`}
-        style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
-      >
-        amigurino
-      </span>
+        stroke={onDark ? "var(--color-cream)" : "var(--color-plum)"}
+      />
+      <Image
+        src={src}
+        alt="Amigurino"
+        priority={priority}
+        sizes="(min-width: 768px) 320px, 200px"
+        // As faíscas da logo ficam acima das letras e "empurram" o texto para baixo.
+        // Subimos 16% da altura para que o CENTRO DAS LETRAS fique no centro da barra
+        // (letras: 162→218 de um recorte 134→219 no desenho original).
+        className={`h-full w-auto ${withTagline ? "" : "-translate-y-[16%]"}`}
+      />
     </Link>
   );
 }
@@ -59,7 +96,7 @@ export function SpinningBadge({
         <defs>
           <path id="badge-circle" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
         </defs>
-        <circle cx="100" cy="100" r="97" fill="var(--color-caramel-200)" stroke="var(--color-plum)" strokeWidth="3" />
+        <circle cx="100" cy="100" r="97" fill="var(--color-pink-200)" stroke="var(--color-plum)" strokeWidth="3" />
         <text fontSize="16" fontWeight="800" fill="var(--color-plum)" style={{ textTransform: "uppercase" }}>
           {/* textLength faz o texto ocupar exatamente a circunferência (2π·74 ≈ 465), sem sobrepor */}
           <textPath href="#badge-circle" textLength="462" lengthAdjust="spacing">

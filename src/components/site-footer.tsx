@@ -8,12 +8,12 @@ export async function SiteFooter() {
   const insta = s.instagram.replace(/^@/, "");
 
   return (
-    <footer className="mt-24 text-cream">
+    <footer className="mt-16 text-cream md:mt-24">
       <Wave fill="var(--color-plum)" />
       <div className="bg-plum">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-10 pb-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div className="space-y-4">
-            <Logo light />
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pt-10 pb-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] md:gap-12">
+          <div className="col-span-2 space-y-4 md:col-span-1">
+            <Logo onDark withTagline className="h-20 md:h-24" />
             <p className="max-w-sm text-lilac-100/80">{s.tagline}</p>
           </div>
           <div>
@@ -35,7 +35,7 @@ export async function SiteFooter() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-cream/10">
+        <div className="pb-mobile-nav border-t border-cream/10">
           <p className="mx-auto max-w-7xl px-4 py-5 text-sm text-lilac-100/60 sm:px-6">
             © {new Date().getFullYear()} {s.storeName}. Feito à mão, ponto a ponto.
           </p>

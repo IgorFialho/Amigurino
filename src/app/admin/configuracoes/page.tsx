@@ -16,13 +16,13 @@ export default async function AdminSettingsPage() {
         <Panel title="Pagamentos" className="h-fit">
           {mode === "MERCADOPAGO" ? (
             <p className="text-sm">
-              <span className="chip mb-2 bg-sage-100 text-sage-700">Mercado Pago ativo</span>
+              <span className="chip mb-2 bg-mint-100 text-mint-700">Mercado Pago ativo</span>
               <br />
               Os pagamentos são confirmados automaticamente via webhook em <code className="text-xs">/api/webhooks/mercadopago</code>.
             </p>
           ) : (
             <div className="space-y-3 text-sm">
-              <span className="chip bg-caramel-100 text-caramel-700">Modo demonstração</span>
+              <span className="chip bg-pink-100 text-pink-700">Modo demonstração</span>
               <p>Para receber pagamentos de verdade:</p>
               <ol className="list-decimal space-y-1 pl-5 text-plum-soft">
                 <li>Crie uma aplicação em mercadopago.com.br/developers</li>

@@ -47,7 +47,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                     <p className="font-bold">{item.name}</p>
                     <p className="text-sm text-plum-soft">
                       {item.quantity} × {formatBRL(item.priceCents)}
-                      {item.madeToOrder && <span className="chip ml-2 bg-sage-100 text-sage-700">sob encomenda</span>}
+                      {item.madeToOrder && <span className="chip ml-2 bg-mint-100 text-mint-700">sob encomenda</span>}
                     </p>
                   </div>
                   <span className="font-black tabular-nums">{formatBRL(item.priceCents * item.quantity)}</span>
@@ -72,7 +72,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 </p>
               )}
               {wa && (
-                <a href={wa} target="_blank" rel="noreferrer" className="btn btn-sage btn-sm mt-4">
+                <a href={wa} target="_blank" rel="noreferrer" className="btn btn-mint btn-sm mt-4">
                   Chamar no WhatsApp
                 </a>
               )}
@@ -87,7 +87,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 {order.city}/{order.state} · CEP {order.cep.replace(/(\d{5})(\d{3})/, "$1-$2")}
               </address>
               {order.notes && (
-                <p className="mt-3 rounded-2xl bg-caramel-50 p-3 text-sm">
+                <p className="mt-3 rounded-2xl bg-pink-50 p-3 text-sm">
                   <strong>Recadinho:</strong> {order.notes}
                 </p>
               )}

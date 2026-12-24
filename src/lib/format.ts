@@ -42,16 +42,16 @@ export function onlyDigits(s: string) {
 }
 
 export const ORDER_STATUS: Record<string, { label: string; tone: string }> = {
-  PENDING_PAYMENT: { label: "Aguardando pagamento", tone: "bg-caramel-100 text-caramel-700" },
-  PAID: { label: "Pago", tone: "bg-sage-100 text-sage-700" },
+  PENDING_PAYMENT: { label: "Aguardando pagamento", tone: "bg-butter-200 text-butter-700" },
+  PAID: { label: "Pago", tone: "bg-mint-100 text-mint-700" },
   IN_PRODUCTION: { label: "Em produção", tone: "bg-lilac-100 text-lilac-700" },
   SHIPPED: { label: "Enviado", tone: "bg-sky-100 text-sky-800" },
-  DELIVERED: { label: "Entregue", tone: "bg-sage-200 text-sage-800" },
+  DELIVERED: { label: "Entregue", tone: "bg-mint-200 text-mint-800" },
   CANCELED: { label: "Cancelado", tone: "bg-rose-100 text-rose-700" },
 };
 
 export const PRODUCT_STATUS: Record<string, { label: string; tone: string }> = {
-  DRAFT: { label: "Rascunho", tone: "bg-caramel-100 text-caramel-700" },
-  PUBLISHED: { label: "Publicado", tone: "bg-sage-100 text-sage-700" },
+  DRAFT: { label: "Rascunho", tone: "bg-butter-200 text-butter-700" },
+  PUBLISHED: { label: "Publicado", tone: "bg-mint-100 text-mint-700" },
   ARCHIVED: { label: "Arquivado", tone: "bg-plum/10 text-plum-soft" },
 };

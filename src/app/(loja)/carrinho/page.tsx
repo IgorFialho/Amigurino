@@ -14,9 +14,9 @@ export default async function CartPage() {
 
   if (cart.lines.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 pt-20 text-center sm:px-6">
+      <div className="mx-auto max-w-2xl px-4 pt-12 text-center sm:px-6 md:pt-20">
         <YarnBall className="mx-auto size-24 animate-float" />
-        <h1 className="mt-6 font-display text-5xl font-medium tracking-tight">Sua sacola está vazia</h1>
+        <h1 className="mt-6 font-display text-4xl font-medium tracking-tight md:text-5xl">Sua sacola está vazia</h1>
         <p className="mt-3 text-plum-soft">Tem um monte de bichinho esperando um colo. Bora conhecer?</p>
         <Link href="/loja" className="btn btn-dark mt-8">
           Ir para a loja
@@ -26,10 +26,10 @@ export default async function CartPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
-      <h1 className="font-display text-5xl font-medium tracking-tight">Sua sacola</h1>
+    <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:pt-12">
+      <h1 className="font-display text-4xl font-medium tracking-tight md:text-5xl">Sua sacola</h1>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid gap-6 md:mt-10 md:gap-8 lg:grid-cols-[1fr_380px]">
         <ul className="space-y-4">
           {cart.lines.map((line) => (
             <li key={line.productId} className="card flex gap-4 p-3 sm:p-4">
@@ -86,11 +86,11 @@ export default async function CartPage() {
               total={cart.totalCents}
             />
             {cart.missingForFreeShipping > 0 && (
-              <div className="mt-4 rounded-2xl bg-sage-100 p-3 text-sm">
+              <div className="mt-4 rounded-2xl bg-mint-100 p-3 text-sm">
                 Faltam <strong>{formatBRL(cart.missingForFreeShipping)}</strong> para o frete grátis!
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
                   <div
-                    className="h-full rounded-full bg-sage-500"
+                    className="h-full rounded-full bg-mint-500"
                     style={{ width: `${Math.min(100, (cart.subtotalCents / cart.freeShippingMin) * 100)}%` }}
                   />
                 </div>

@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30, static: 180 },
   },
   eslint: { ignoreDuringBuilds: true },
+  // Esconde o botão "N" do Next.js no canto da tela durante o desenvolvimento.
+  // (Erros de compilação continuam aparecendo normalmente.)
+  devIndicators: false,
 };
 
 export default nextConfig;
