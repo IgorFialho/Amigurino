@@ -1,0 +1,72 @@
+# Amigurino 🧶
+
+Loja virtual de amigurumis feitos à mão, com painel administrativo completo.
+
+**Stack:** Next.js 15 (App Router + Server Actions) · Prisma · PostgreSQL (Neon) · Tailwind CSS 4 · Mercado Pago (Checkout Pro)
+
+## Como rodar
+
+1. No arquivo `.env`, troque **`SUA_SENHA_AQUI`** (aparece 2 vezes) pela senha do usuário `neondb_owner`
+   (no painel do Neon → *Conectar* → *Mostrar senha*).
+2. Na primeira vez, crie as tabelas e os dados iniciais:
+   ```bash
+   npm run setup
+   ```
+3. Suba o servidor de desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+4. Acesse http://localhost:3000 — o painel fica em http://localhost:3000/admin
+   - login: `admin@amigurino.com.br` / senha: `amigurino123` (definidos em `ADMIN_EMAIL` e `ADMIN_PASSWORD` no `.env`)
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | servidor de desenvolvimento |
+| `npm run setup` | cria/atualiza as tabelas no Neon + seed (admin e catálogo de exemplo) |
+| `npm run db:push` | só sincroniza o schema com o banco |
+| `npm run db:studio` | abre o Prisma Studio para ver os dados |
+| `npm run build && npm start` | build e servidor de produção |
+
+## O que tem
+
+**Loja**
+- Página inicial com destaques, categorias, "como funciona" e seção da criadora
+- Catálogo com busca, categorias, filtros (pronta entrega, sob encomenda, promoção) e ordenação
+- Página de produto com galeria, estoque, prazo de produção e link de encomenda pelo WhatsApp
+- Sacola guardada no servidor (preço e estoque sempre conferidos no banco)
+- Checkout com busca de CEP (ViaCEP), frete fixo e frete grátis acima de um valor
+- Conta da cliente com histórico de pedidos, linha do tempo e código de rastreio
+
+**Painel (`/admin`)**
+- Visão geral: faturamento do mês, ticket médio, pedidos a preparar, gráfico de 14 dias, estoque baixo
+- Produtos: criar/editar/arquivar/excluir, upload de várias fotos (com ordem e capa), pronta entrega × sob encomenda, preço promocional, destaque na home
+- Categorias, pedidos (status, rastreio, cancelamento com devolução de estoque), clientes (promover a admin)
+- Configurações: textos da loja, nome da criadora, WhatsApp, Instagram, frete
+
+**Pagamentos**
+- Sem `MERCADOPAGO_ACCESS_TOKEN` no `.env` a loja roda em **modo demonstração** (pagamento simulado).
+- Com o token, o checkout redireciona para o Mercado Pago (Pix, cartão, boleto). A confirmação vem pelo
+  webhook `/api/webhooks/mercadopago` (exige `SITE_URL` público) e também ao voltar para a página do pedido.
+- O estoque é reservado ao criar o pedido; cancelar devolve ao estoque.
+
+## Publicar na Vercel
+
+1. Importe o repositório em https://vercel.com/new (framework: Next.js — o resto é detectado).
+2. Em **Settings → Environment Variables**, cadastre:
+   | Variável | Valor |
+   |---|---|
+   | `DATABASE_URL` | mesma do `.env` (conexão com `-pooler`) |
+   | `DIRECT_URL` | mesma do `.env` (conexão direta) |
+   | `AUTH_SECRET` | um segredo longo e aleatório (pode ser o mesmo do `.env`) |
+   | `SITE_URL` | o endereço do site, ex.: `https://amigurino.vercel.app` |
+   | `MERCADOPAGO_ACCESS_TOKEN` | opcional — vazio = modo demonstração |
+3. Em **Storage → Create → Blob**, crie um Blob store e conecte ao projeto
+   (isso cria a variável `BLOB_READ_WRITE_TOKEN`, usada para guardar as fotos dos produtos).
+4. Faça um novo deploy (**Deployments → Redeploy**) para aplicar as variáveis.
+
+O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `us-east-2`, para as consultas ao banco serem rápidas.
+
+## Observações
+- Em desenvolvimento, as fotos enviadas ficam em `storage/uploads/`; em produção, no Vercel Blob.
+  As fotos são reduzidas no navegador (máx. 1600px, WebP) antes do envio.
+- Defina uma senha forte em `ADMIN_PASSWORD` **antes** de rodar `npm run setup` (ainda não há tela de troca de senha).

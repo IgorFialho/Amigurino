@@ -1,0 +1,266 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { parseBRLToCents, slugify } from "@/lib/format";
+import { cancelOrder } from "@/lib/orders";
+import { DEFAULT_SETTINGS, invalidateSettings, type SettingKey } from "@/lib/settings";
+import { invalidateCatalog } from "@/lib/catalog";
+import { deleteImage, saveImage } from "@/lib/uploads";
+
+export type AdminState = { error?: string; success?: string } | null;
+
+function refreshStore() {
+  invalidateCatalog();
+  invalidateSettings();
+  revalidatePath("/", "layout");
+}
+
+async function uniqueProductSlug(base: string, ignoreId?: string) {
+  const root = slugify(base) || "produto";
+  let slug = root;
+  for (let i = 2; ; i++) {
+    const found = await db.product.findUnique({ where: { slug } });
+    if (!found || found.id === ignoreId) return slug;
+    slug = `${root}-${i}`;
+  }
+}
+
+/* ===================== PRODUTOS ===================== */
+
+const productSchema = z.object({
+  name: z.string().trim().min(2, "Dê um nome ao produto."),
+  slug: z.string().trim().optional(),
+  description: z.string().trim().min(10, "Escreva uma descrição (mínimo 10 caracteres)."),
+  categoryId: z.string().optional(),
+  stock: z.coerce.number().int().min(0, "Estoque não pode ser negativo."),
+  productionDays: z.coerce.number().int().min(0).max(120),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
+  size: z.string().trim().max(120).optional(),
+  materials: z.string().trim().max(200).optional(),
+});
+
+export async function saveProduct(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const id = (formData.get("id") as string) || undefined;
+
+  const parsed = productSchema.safeParse({
+    name: formData.get("name"),
+    slug: formData.get("slug") || undefined,
+    description: formData.get("description"),
+    categoryId: formData.get("categoryId") || undefined,
+    stock: formData.get("stock") || 0,
+    productionDays: formData.get("productionDays") || 0,
+    status: formData.get("status"),
+    size: formData.get("size") || undefined,
+    materials: formData.get("materials") || undefined,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const data = parsed.data;
+
+  const priceCents = parseBRLToCents(formData.get("price") as string);
+  if (priceCents == null || priceCents <= 0) return { error: "Informe um preço válido (ex.: 149,90)." };
+  const compareAtRaw = formData.get("compareAt") as string;
+  const compareAtCents = compareAtRaw ? parseBRLToCents(compareAtRaw) : null;
+  if (compareAtRaw && compareAtCents == null) return { error: "Preço “de” inválido." };
+  if (compareAtCents != null && compareAtCents <= priceCents)
+    return { error: "O preço “de” precisa ser maior que o preço atual (é o valor riscado da promoção)." };
+
+  const madeToOrder = formData.get("madeToOrder") === "on";
+  const featured = formData.get("featured") === "on";
+
+  // Imagens: ordem final das existentes + novos arquivos
+  let keepIds: string[] = [];
+  try {
+    keepIds = JSON.parse((formData.get("imageOrder") as string) || "[]");
+  } catch {
+    keepIds = [];
+  }
+  const files = formData.getAll("newImages").filter((f): f is File => f instanceof File && f.size > 0);
+  if (data.status === "PUBLISHED" && keepIds.length + files.length === 0) {
+    return { error: "Adicione pelo menos uma foto antes de publicar." };
+  }
+
+  let newUrls: string[] = [];
+  try {
+    newUrls = await Promise.all(files.map((f) => saveImage(f)));
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Falha ao enviar imagens." };
+  }
+
+  const slug = await uniqueProductSlug(data.slug || data.name, id);
+  const fields = {
+    name: data.name,
+    slug,
+    description: data.description,
+    categoryId: data.categoryId || null,
+    priceCents,
+    compareAtCents,
+    stock: data.stock,
+    madeToOrder,
+    productionDays: data.productionDays,
+    status: data.status,
+    featured,
+    size: data.size || null,
+    materials: data.materials || null,
+  };
+
+  let productId = id;
+  let removedUrls: string[] = [];
+  await db.$transaction(async (tx) => {
+    if (id) {
+      const existing = await tx.productImage.findMany({ where: { productId: id } });
+      const toRemove = existing.filter((img) => !keepIds.includes(img.id));
+      removedUrls = toRemove.map((i) => i.url);
+      await tx.productImage.deleteMany({ where: { id: { in: toRemove.map((i) => i.id) } } });
+      await tx.product.update({ where: { id }, data: fields });
+      for (const [position, imgId] of keepIds.entries()) {
+        await tx.productImage.updateMany({ where: { id: imgId, productId: id }, data: { position } });
+      }
+    } else {
+      const created = await tx.product.create({ data: fields });
+      productId = created.id;
+    }
+    if (newUrls.length) {
+      await tx.productImage.createMany({
+        data: newUrls.map((url, i) => ({ url, productId: productId!, alt: data.name, position: keepIds.length + i })),
+      });
+    }
+  });
+  await Promise.all(removedUrls.map(deleteImage));
+
+  refreshStore();
+  if (!id) redirect(`/admin/produtos/${productId}?salvo=1`);
+  return { success: "Produto salvo com sucesso!" };
+}
+
+export async function deleteProduct(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id"));
+  const product = await db.product.findUnique({ where: { id }, include: { images: true } });
+  if (product) {
+    await db.product.delete({ where: { id } });
+    await Promise.all(product.images.map((i) => deleteImage(i.url)));
+  }
+  refreshStore();
+  redirect("/admin/produtos");
+}
+
+export async function quickUpdateProduct(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id"));
+  const field = String(formData.get("field"));
+  if (field === "featured") {
+    const p = await db.product.findUnique({ where: { id } });
+    if (p) await db.product.update({ where: { id }, data: { featured: !p.featured } });
+  } else if (field === "status") {
+    const status = String(formData.get("value"));
+    if (["DRAFT", "PUBLISHED", "ARCHIVED"].includes(status)) {
+      await db.product.update({ where: { id }, data: { status } });
+    }
+  }
+  refreshStore();
+}
+
+/* ===================== CATEGORIAS ===================== */
+
+export async function saveCategory(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const id = (formData.get("id") as string) || undefined;
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim() || null;
+  const position = Number(formData.get("position")) || 0;
+  if (name.length < 2) return { error: "Informe o nome da categoria." };
+
+  const slug = slugify(name);
+  const clash = await db.category.findUnique({ where: { slug } });
+  if (clash && clash.id !== id) return { error: "Já existe uma categoria com esse nome." };
+
+  if (id) await db.category.update({ where: { id }, data: { name, slug, description, position } });
+  else await db.category.create({ data: { name, slug, description, position } });
+  refreshStore();
+  return { success: id ? "Categoria atualizada." : "Categoria criada." };
+}
+
+export async function deleteCategory(formData: FormData) {
+  await requireAdmin();
+  await db.category.delete({ where: { id: String(formData.get("id")) } });
+  refreshStore();
+}
+
+/* ===================== PEDIDOS ===================== */
+
+const ORDER_STATUSES = ["PENDING_PAYMENT", "PAID", "IN_PRODUCTION", "SHIPPED", "DELIVERED", "CANCELED"];
+
+export async function updateOrder(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const id = String(formData.get("id"));
+  const status = String(formData.get("status"));
+  const trackingCode = String(formData.get("trackingCode") ?? "").trim().toUpperCase() || null;
+  if (!ORDER_STATUSES.includes(status)) return { error: "Status inválido." };
+
+  const order = await db.order.findUnique({ where: { id } });
+  if (!order) return { error: "Pedido não encontrado." };
+  if (order.status === "CANCELED" && status !== "CANCELED")
+    return { error: "Pedidos cancelados não podem ser reabertos (o estoque já foi devolvido)." };
+
+  if (status === "CANCELED" && order.status !== "CANCELED") {
+    await cancelOrder(id);
+    await db.order.update({ where: { id }, data: { trackingCode } });
+  } else {
+    await db.order.update({
+      where: { id },
+      data: {
+        status,
+        trackingCode,
+        ...(status !== "PENDING_PAYMENT" && !order.paidAt ? { paidAt: new Date() } : {}),
+      },
+    });
+  }
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/pedido/${order.code}`);
+  return { success: "Pedido atualizado." };
+}
+
+/* ===================== CLIENTES ===================== */
+
+export async function toggleAdmin(formData: FormData) {
+  const me = await requireAdmin();
+  const id = String(formData.get("id"));
+  if (id === me.id) return; // não remove o próprio acesso
+  const user = await db.user.findUnique({ where: { id } });
+  if (!user) return;
+  await db.user.update({ where: { id }, data: { role: user.role === "ADMIN" ? "CUSTOMER" : "ADMIN" } });
+  revalidatePath("/admin/clientes");
+}
+
+/* ===================== CONFIGURAÇÕES ===================== */
+
+const MONEY_KEYS: SettingKey[] = ["shippingFlatCents", "freeShippingMinCents"];
+
+export async function saveSettings(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const entries: [SettingKey, string][] = [];
+  for (const key of Object.keys(DEFAULT_SETTINGS) as SettingKey[]) {
+    const raw = formData.get(key);
+    if (raw == null) continue;
+    let value = String(raw).trim();
+    if (MONEY_KEYS.includes(key)) {
+      const cents = value ? parseBRLToCents(value) : 0;
+      if (cents == null) return { error: "Valores de frete inválidos." };
+      value = String(cents);
+    }
+    if (key === "whatsapp") value = value.replace(/\D/g, "");
+    entries.push([key, value]);
+  }
+  await db.$transaction(
+    entries.map(([key, value]) =>
+      db.setting.upsert({ where: { key }, create: { key, value }, update: { value } }),
+    ),
+  );
+  refreshStore();
+  return { success: "Configurações salvas!" };
+}

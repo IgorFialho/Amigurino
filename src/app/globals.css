@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+/* ============================================================
+   AMIGURINO — sistema visual
+   Paleta tirada da foto da criadora: fundo lilás, vestido sálvia,
+   preguiça caramelo e rosto creme. Tinta principal: ameixa.
+   ============================================================ */
+
+@theme {
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  --color-cream: #fffaf3;
+  --color-paper: #f9f0e4;
+  --color-plum: #2a1736;
+  --color-plum-soft: #5d4a69;
+
+  --color-lilac-50: #faf5ff;
+  --color-lilac-100: #f3e8ff;
+  --color-lilac-200: #e8d3fc;
+  --color-lilac-300: #dcbcf8;
+  --color-lilac-400: #c69cef;
+  --color-lilac-500: #a974dd;
+  --color-lilac-600: #8d57c4;
+  --color-lilac-700: #6f429c;
+
+  --color-sage-50: #f5f8f1;
+  --color-sage-100: #e9f0e2;
+  --color-sage-200: #d5e0c9;
+  --color-sage-300: #b7c9a5;
+  --color-sage-400: #98ae84;
+  --color-sage-500: #7a9266;
+  --color-sage-600: #5f7550;
+  --color-sage-700: #4a5c3f;
+  --color-sage-800: #3a4831;
+
+  --color-caramel-50: #fdf6ef;
+  --color-caramel-100: #f9e9dc;
+  --color-caramel-200: #f0cfb4;
+  --color-caramel-300: #e3ae86;
+  --color-caramel-400: #d2905f;
+  --color-caramel-500: #b97443;
+  --color-caramel-600: #985a32;
+  --color-caramel-700: #7a4628;
+
+  --radius-blob: 46% 54% 52% 48% / 44% 46% 54% 56%;
+  --radius-blob-2: 58% 42% 38% 62% / 52% 60% 40% 48%;
+
+  --shadow-pop: 0 5px 0 0 var(--color-plum);
+  --shadow-pop-sm: 0 3px 0 0 var(--color-plum);
+  --shadow-pop-lg: 0 8px 0 0 var(--color-plum);
+
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-spin-slow: spin 22s linear infinite;
+  --animate-wiggle: wiggle 0.5s ease-in-out;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-14px) rotate(3deg); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-6deg); }
+    75% { transform: rotate(6deg); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  html,
+  body {
+    /* "clip" evita rolagem lateral (faixas inclinadas) sem quebrar o cabeçalho fixo */
+    overflow-x: clip;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-plum);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-lilac-300);
+    color: var(--color-plum);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-lilac-500);
+    outline-offset: 2px;
+  }
+}
+
+/* Textura de "malha": pequenos pontos em V, como tricô/crochê */
+@utility knit {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='16' viewBox='0 0 22 16'%3E%3Cpath d='M3 3 L11 12 L19 3' fill='none' stroke='%232a1736' stroke-opacity='.07' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Borda "costurada" — pontilhado por dentro do elemento */
+@utility stitch {
+  outline: 2px dashed color-mix(in oklab, currentColor 35%, transparent);
+  outline-offset: -9px;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-plum px-6 py-3 font-extrabold tracking-tight transition-[transform,box-shadow,background-color] duration-150 select-none disabled:cursor-not-allowed disabled:opacity-60;
+    box-shadow: var(--shadow-pop-sm);
+  }
+  .btn:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-pop);
+  }
+  .btn:not(:disabled):active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 0 var(--color-plum);
+  }
+  .btn-primary {
+    @apply bg-lilac-400 text-plum hover:bg-lilac-300;
+  }
+  .btn-dark {
+    @apply bg-plum text-cream;
+    box-shadow: 0 3px 0 0 var(--color-lilac-500);
+  }
+  .btn-dark:not(:disabled):hover {
+    box-shadow: 0 5px 0 0 var(--color-lilac-500);
+  }
+  .btn-sage {
+    @apply bg-sage-300 text-plum hover:bg-sage-200;
+  }
+  .btn-light {
+    @apply bg-cream text-plum hover:bg-white;
+  }
+  .btn-danger {
+    @apply bg-rose-200 text-rose-900 hover:bg-rose-100;
+  }
+  .btn-sm {
+    @apply px-4 py-2 text-sm;
+  }
+
+  .field {
+    @apply flex flex-col gap-1.5;
+  }
+  .label {
+    @apply text-sm font-bold text-plum;
+  }
+  .hint {
+    @apply text-xs text-plum-soft;
+  }
+  .input {
+    @apply w-full rounded-2xl border-2 border-plum/15 bg-white px-4 py-3 text-plum placeholder:text-plum-soft/50 transition-colors outline-none focus:border-lilac-500 focus:ring-4 focus:ring-lilac-200;
+  }
+  textarea.input {
+    @apply min-h-28 leading-relaxed;
+  }
+  select.input {
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232a1736' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 1rem center;
+  }
+
+  .card {
+    @apply rounded-[1.75rem] border-2 border-plum bg-white;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold tracking-wide;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-extrabold tracking-[0.2em] text-plum-soft uppercase;
+  }
+
+  .squiggle {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M0 8 Q 5 2 10 8 T 20 8 T 30 8 T 40 8' fill='none' stroke='%23a974dd' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    background-size: 40px 12px;
+    padding-bottom: 0.18em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
