@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getCategories, getHomeProducts } from "@/lib/catalog";
 import { getSettings, whatsappLink } from "@/lib/settings";
 import { ProductCard } from "@/components/product-card";
-import { Marquee, SpinningBadge, Wave, YarnBall } from "@/components/brand";
+import { Sparkle, SpinningBadge, Wave, YarnBall } from "@/components/brand";
 import creatorPhoto from "../../../public/images/criadora.png";
 import slothPhoto from "../../../public/images/preguica.png";
 
@@ -87,8 +87,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <div className="-rotate-1 border-y-2 border-plum bg-mint-300 text-plum">
-        <Marquee items={["feito à mão", "ponto a ponto", "fio macio", "peças únicas", "abraço garantido", "presente com alma"]} />
+      <div className="border-y-2 border-plum bg-mint-300 text-plum">
+        <p className="flex items-center justify-center gap-3 px-4 py-3 text-center font-display text-xl italic md:gap-5 md:text-3xl">
+          <Sparkle className="size-4 shrink-0 md:size-5" />
+          Feito à mão, ponto a ponto, com carinho em cada peça.
+          <Sparkle className="size-4 shrink-0 md:size-5" />
+        </p>
       </div>
 
       {/* ---------- CATEGORIAS ---------- */}

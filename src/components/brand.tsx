@@ -109,25 +109,12 @@ export function SpinningBadge({
   );
 }
 
-export function Marquee({ items, className = "" }: { items: string[]; className?: string }) {
-  const row = [...items, ...items];
+/** Estrelinha de 4 pontas (enfeite). */
+export function Sparkle({ className = "size-5" }: { className?: string }) {
   return (
-    <div className={`overflow-hidden ${className}`}>
-      <div className="flex w-max animate-marquee items-center gap-8 py-3 whitespace-nowrap">
-        {[...row, ...row].map((item, i) => (
-          <span key={i} className="flex items-center gap-8 font-display text-2xl italic md:text-3xl">
-            {item}
-            <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden="true">
-              <path
-                d="M12 2c1 4 3 6 7 7-4 1-6 3-7 7-1-4-3-6-7-7 4-1 6-3 7-7z"
-                fill="currentColor"
-                transform="translate(0 3)"
-              />
-            </svg>
-          </span>
-        ))}
-      </div>
-    </div>
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M12 2c1 4 3 6 7 7-4 1-6 3-7 7-1-4-3-6-7-7 4-1 6-3 7-7z" fill="currentColor" transform="translate(0 3)" />
+    </svg>
   );
 }
 
