@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
+import { DialogHost } from "@/components/ui/dialog";
+import { FormValidation } from "@/components/ui/form-validation";
 
 // Títulos: fonte arredondada, no mesmo espírito das letras "bolhinha" da logo
 const fredoka = Fredoka({
@@ -40,7 +42,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${fredoka.variable} ${nunito.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <DialogHost />
+        <FormValidation />
+      </body>
     </html>
   );
 }

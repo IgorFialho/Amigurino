@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { parseBRLToCents, slugify } from "@/lib/format";
+import { MAX_FEATURED, featuredLimitMessage, parseBRLToCents, slugify } from "@/lib/format";
 import { cancelOrder } from "@/lib/orders";
 import { DEFAULT_SETTINGS, invalidateSettings, type SettingKey } from "@/lib/settings";
 import { invalidateCatalog } from "@/lib/catalog";
@@ -50,6 +50,12 @@ export async function discardUpload(url: string, publicId: string, kind: string)
 
 /* ===================== PRODUTOS ===================== */
 
+/** Ainda cabe mais um destaque? (o próprio produto não conta, se já estiver destacado) */
+async function canFeature(productId?: string) {
+  const others = await db.product.count({ where: { featured: true, ...(productId ? { id: { not: productId } } : {}) } });
+  return others < MAX_FEATURED;
+}
+
 const productSchema = z.object({
   name: z.string().trim().min(2, "Dê um nome ao produto."),
   slug: z.string().trim().optional(),
@@ -90,6 +96,7 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
 
   const madeToOrder = formData.get("madeToOrder") === "on";
   const featured = formData.get("featured") === "on";
+  if (featured && !(await canFeature(id))) return { error: featuredLimitMessage };
 
   // Imagens: ordem final das existentes + novos arquivos
   let keepIds: string[] = [];
@@ -172,13 +179,18 @@ export async function deleteProduct(formData: FormData) {
   redirect("/admin/produtos");
 }
 
-export async function quickUpdateProduct(formData: FormData) {
+export async function quickUpdateProduct(formData: FormData): Promise<AdminState> {
   await requireAdmin();
   const id = String(formData.get("id"));
   const field = String(formData.get("field"));
   if (field === "featured") {
-    const p = await db.product.findUnique({ where: { id } });
-    if (p) await db.product.update({ where: { id }, data: { featured: !p.featured } });
+    // Recebe o valor desejado (true/false); sem ele, inverte o atual.
+    const value = formData.get("value");
+    const p = await db.product.findUnique({ where: { id }, select: { featured: true } });
+    if (!p) return { error: "Produto não encontrado." };
+    const next = value == null ? !p.featured : value === "true";
+    if (next && !p.featured && !(await canFeature(id))) return { error: featuredLimitMessage };
+    await db.product.update({ where: { id }, data: { featured: next } });
   } else if (field === "status") {
     const status = String(formData.get("value"));
     if (["DRAFT", "PUBLISHED", "ARCHIVED"].includes(status)) {
@@ -186,6 +198,7 @@ export async function quickUpdateProduct(formData: FormData) {
     }
   }
   refreshStore();
+  return null;
 }
 
 /* ===================== CATEGORIAS ===================== */

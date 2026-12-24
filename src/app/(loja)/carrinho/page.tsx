@@ -5,6 +5,7 @@ import { updateCartItem } from "@/actions/cart";
 import { ProductImage } from "@/components/product-image";
 import { YarnBall } from "@/components/brand";
 import { Summary } from "@/components/order-summary";
+import { Select } from "@/components/ui/select";
 
 export const metadata = { title: "Sacola" };
 export const dynamic = "force-dynamic";
@@ -52,19 +53,19 @@ export default async function CartPage() {
                 <div className="mt-auto flex items-center gap-3 pt-3">
                   <form action={updateCartItem} className="flex items-center gap-2">
                     <input type="hidden" name="productId" value={line.productId} />
-                    <select
+                    {/* escolher a quantidade já atualiza a sacola */}
+                    <Select
                       name="quantity"
-                      defaultValue={line.quantity}
-                      className="input w-24 py-2"
-                      aria-label={`Quantidade de ${line.name}`}
-                    >
-                      {Array.from({ length: Math.min(20, Number.isFinite(line.available) ? Math.max(line.available, line.quantity) : 20) }, (_, i) => (
-                        <option key={i + 1} value={i + 1}>
-                          {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                    <button className="text-sm font-bold underline decoration-dotted underline-offset-4">Atualizar</button>
+                      submitOnChange
+                      defaultValue={String(line.quantity)}
+                      className="w-24"
+                      buttonClassName="py-2"
+                      ariaLabel={`Quantidade de ${line.name}`}
+                      options={Array.from(
+                        { length: Math.min(20, Number.isFinite(line.available) ? Math.max(line.available, line.quantity) : 20) },
+                        (_, i) => ({ value: String(i + 1), label: String(i + 1) }),
+                      )}
+                    />
                   </form>
                   <form action={updateCartItem} className="ml-auto">
                     <input type="hidden" name="productId" value={line.productId} />

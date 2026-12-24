@@ -19,8 +19,8 @@ export default async function HomePage() {
   return (
     <>
       {/* ---------- HERO ---------- */}
-      <section className="relative overflow-hidden">
-        <div className="knit absolute inset-0 -z-10 bg-lilac-100" />
+      {/* fundo lilás na própria seção (no Safari a camada absoluta deixava 1px claro na borda) */}
+      <section className="knit relative isolate overflow-hidden bg-lilac-100">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-8 pb-16 sm:px-6 md:grid-cols-[1.1fr_1fr] md:gap-12 md:pt-20 md:pb-28">
           <div className="relative z-10">
             <span className="eyebrow rounded-full border-2 border-plum bg-cream px-4 py-2 text-plum">

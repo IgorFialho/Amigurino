@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { saveCategory, type AdminState } from "@/actions/admin";
 import { FormMessage, SubmitButton } from "../submit-button";
+import { NumberField } from "../ui/number-field";
 
 type Category = { id: string; name: string; description: string | null; position: number };
 
@@ -26,7 +27,7 @@ export function CategoryForm({ category }: { category?: Category }) {
       </label>
       <label className="field">
         <span className="label">Ordem</span>
-        <input className="input" type="number" name="position" defaultValue={category?.position ?? 0} />
+        <NumberField name="position" min={0} defaultValue={category?.position ?? 0} ariaLabel="Posição" />
         <span className="hint">Números menores aparecem primeiro.</span>
       </label>
       <FormMessage state={state} />

@@ -118,13 +118,17 @@ export function Sparkle({ className = "size-5" }: { className?: string }) {
   );
 }
 
-/** Onda de transição entre seções. */
+/**
+ * Onda de transição entre seções.
+ * Avança 1px sobre o bloco colorido vizinho: no Safari/iPhone o arredondamento de
+ * subpixel deixava uma linha clara entre a onda e a seção.
+ */
 export function Wave({ className = "", fill = "currentColor", flip = false }: { className?: string; fill?: string; flip?: boolean }) {
   return (
     <svg
       viewBox="0 0 1440 60"
       preserveAspectRatio="none"
-      className={`block h-6 w-full md:h-10 ${flip ? "rotate-180" : ""} ${className}`}
+      className={`relative block h-6 w-full md:h-10 ${flip ? "-mt-px rotate-180" : "-mb-px"} ${className}`}
       aria-hidden="true"
     >
       <path

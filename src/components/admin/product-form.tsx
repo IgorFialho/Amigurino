@@ -2,9 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { discardUpload, getUploadSignature, saveProduct, type AdminState } from "@/actions/admin";
-import { centsToInput, slugify } from "@/lib/format";
+import { MAX_FEATURED, centsToInput, slugify } from "@/lib/format";
 import { videoPoster, type MediaKind } from "@/lib/media";
 import { FormMessage, SubmitButton } from "../submit-button";
+import { NumberField } from "../ui/number-field";
+import { Select } from "../ui/select";
 
 type Category = { id: string; name: string };
 type Product = {
@@ -306,26 +308,34 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         <section className="rounded-3xl border-2 border-plum/10 bg-white p-6">
           <h2 className="mb-5 font-display text-xl font-semibold">Publicação</h2>
           <div className="grid gap-4">
-            <label className="field">
+            <div className="field">
               <span className="label">Status</span>
-              <select className="input" name="status" defaultValue={product?.status ?? "DRAFT"}>
-                <option value="DRAFT">Rascunho (não aparece na loja)</option>
-                <option value="PUBLISHED">Publicado</option>
-                <option value="ARCHIVED">Arquivado</option>
-              </select>
-            </label>
-            <label className="field">
+              <Select
+                name="status"
+                ariaLabel="Status"
+                defaultValue={product?.status ?? "DRAFT"}
+                options={[
+                  { value: "DRAFT", label: "Rascunho", hint: "Não aparece na loja" },
+                  { value: "PUBLISHED", label: "Publicado", hint: "Visível para todo mundo" },
+                  { value: "ARCHIVED", label: "Arquivado", hint: "Fora da loja, guardado no painel" },
+                ]}
+              />
+            </div>
+            <div className="field">
               <span className="label">Categoria</span>
-              <select className="input" name="categoryId" defaultValue={product?.categoryId ?? ""}>
-                <option value="">Sem categoria</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Toggle name="featured" defaultChecked={product?.featured} label="Destacar na página inicial" />
+              <Select
+                name="categoryId"
+                ariaLabel="Categoria"
+                defaultValue={product?.categoryId ?? ""}
+                options={[{ value: "", label: "Sem categoria" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+              />
+            </div>
+            <Toggle
+              name="featured"
+              defaultChecked={product?.featured}
+              label="Destacar na página inicial"
+              hint={`Até ${MAX_FEATURED} produtos podem ficar em destaque ao mesmo tempo.`}
+            />
           </div>
         </section>
 
@@ -357,13 +367,13 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             {madeToOrder ? (
               <label className="field">
                 <span className="label">Prazo de produção (dias úteis)</span>
-                <input className="input" type="number" min={0} max={120} name="productionDays" defaultValue={product?.productionDays ?? 10} />
+                <NumberField name="productionDays" min={0} max={120} defaultValue={product?.productionDays ?? 10} ariaLabel="Prazo de produção em dias úteis" />
                 <input type="hidden" name="stock" value={product?.stock ?? 0} />
               </label>
             ) : (
               <label className="field">
                 <span className="label">Quantidade em estoque</span>
-                <input className="input" type="number" min={0} name="stock" defaultValue={product?.stock ?? 1} />
+                <NumberField name="stock" min={0} defaultValue={product?.stock ?? 1} ariaLabel="Quantidade em estoque" />
                 <input type="hidden" name="productionDays" value={product?.productionDays ?? 0} />
               </label>
             )}

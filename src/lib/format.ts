@@ -41,6 +41,10 @@ export function onlyDigits(s: string) {
   return s.replace(/\D/g, "");
 }
 
+/** Quantos produtos podem ficar em destaque na página inicial ao mesmo tempo. */
+export const MAX_FEATURED = 4;
+export const featuredLimitMessage = `Você já tem ${MAX_FEATURED} produtos em destaque. Tire a estrela de um deles para destacar este.`;
+
 export const ORDER_STATUS: Record<string, { label: string; tone: string }> = {
   PENDING_PAYMENT: { label: "Aguardando pagamento", tone: "bg-butter-200 text-butter-700" },
   PAID: { label: "Pago", tone: "bg-mint-100 text-mint-700" },

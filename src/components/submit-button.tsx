@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { confirmDialog } from "./ui/dialog";
 
 export function SubmitButton({
   children,
@@ -13,12 +14,17 @@ export function SubmitButton({
   const { pending } = useFormStatus();
   return (
     <button
-      type="submit"
+      // Com confirmação, o botão NÃO é de envio: assim, se for tocado antes de a página
+      // terminar de carregar o JavaScript, nada acontece (antes, excluía sem perguntar).
+      type={confirm ? "button" : "submit"}
       className={className}
       {...rest}
       disabled={pending || disabled}
-      onClick={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
+      onClick={async (e) => {
+        if (!confirm) return;
+        // pergunta numa janela da marca; só envia o formulário se a pessoa confirmar
+        const form = e.currentTarget.form;
+        if (await confirmDialog(confirm)) form?.requestSubmit();
       }}
     >
       {pending ? (

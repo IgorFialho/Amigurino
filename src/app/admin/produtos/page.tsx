@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { PRODUCT_STATUS, formatBRL } from "@/lib/format";
-import { quickUpdateProduct } from "@/actions/admin";
+import { MAX_FEATURED, PRODUCT_STATUS, formatBRL } from "@/lib/format";
 import { PageHeader, Panel, StatusChip, Empty } from "@/components/admin/ui";
 import { ProductImage } from "@/components/product-image";
+import { FeaturedToggle, StarIcon } from "@/components/admin/featured-toggle";
 
 export const metadata = { title: "Produtos" };
 
@@ -14,14 +14,17 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     ...(status ? { status } : {}),
     ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
   };
-  const [products, counts] = await Promise.all([
+  const [products, counts, featuredCount] = await Promise.all([
     db.product.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      // Ordem fixa (mais novos primeiro): destacar ou mudar status não "pula" o item para o topo
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       include: { category: true, images: { where: { kind: "IMAGE" }, orderBy: { position: "asc" }, take: 1 } },
     }),
     db.product.groupBy({ by: ["status"], _count: true }),
+    db.product.count({ where: { featured: true } }),
   ]);
+  const limitReached = featuredCount >= MAX_FEATURED;
   const countFor = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
   const total = counts.reduce((s, c) => s + c._count, 0);
 
@@ -84,7 +87,11 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 font-bold">
                         <span className="truncate">{p.name}</span>
-                        {p.featured && <span aria-label="Destaque">⭐</span>}
+                        {p.featured && (
+                          <span role="img" aria-label="Destaque">
+                            <StarIcon on className="size-4 shrink-0" />
+                          </span>
+                        )}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-plum-soft">
                         <span className="font-black text-plum">{formatBRL(p.priceCents)}</span>
@@ -105,7 +112,12 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                   <th className="px-2 pb-3 font-extrabold">Preço</th>
                   <th className="px-2 pb-3 font-extrabold">Estoque</th>
                   <th className="px-2 pb-3 font-extrabold">Status</th>
-                  <th className="px-2 pb-3 text-center font-extrabold">Destaque</th>
+                  <th className="px-2 pb-3 text-center font-extrabold" title={`Até ${MAX_FEATURED} produtos aparecem em destaque na página inicial`}>
+                    Destaque{" "}
+                    <span className={`ml-0.5 rounded-full px-1.5 py-0.5 tabular-nums ${limitReached ? "bg-butter-200 text-plum" : "text-plum-soft"}`}>
+                      {featuredCount}/{MAX_FEATURED}
+                    </span>
+                  </th>
                   <th className="px-2 pb-3" />
                 </tr>
               </thead>
@@ -133,17 +145,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                       <StatusChip map={PRODUCT_STATUS} value={p.status} />
                     </td>
                     <td className="px-2 py-3 text-center">
-                      <form action={quickUpdateProduct}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <input type="hidden" name="field" value="featured" />
-                        <button
-                          className={`text-xl transition-transform hover:scale-125 ${p.featured ? "" : "opacity-25 grayscale"}`}
-                          aria-label={p.featured ? "Remover dos destaques" : "Destacar na página inicial"}
-                          title={p.featured ? "Remover dos destaques" : "Destacar na página inicial"}
-                        >
-                          ⭐
-                        </button>
-                      </form>
+                      <div className="flex justify-center">
+                        <FeaturedToggle id={p.id} featured={p.featured} limitReached={limitReached} />
+                      </div>
                     </td>
                     <td className="px-2 py-3 text-right">
                       <div className="flex justify-end gap-2">

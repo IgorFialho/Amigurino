@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { updateOrder, type AdminState } from "@/actions/admin";
 import { ORDER_STATUS } from "@/lib/format";
 import { FormMessage, SubmitButton } from "../submit-button";
+import { Select } from "../ui/select";
 
 export function OrderStatusForm({ id, status, trackingCode }: { id: string; status: string; trackingCode: string }) {
   const [state, action] = useActionState<AdminState, FormData>(updateOrder, null);
@@ -13,17 +14,17 @@ export function OrderStatusForm({ id, status, trackingCode }: { id: string; stat
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="id" value={id} />
-      <label className="field">
+      <div className="field">
         <span className="label">Status</span>
-        <select className="input" name="status" value={next} onChange={(e) => setNext(e.target.value)} disabled={canceled}>
-          {Object.entries(ORDER_STATUS).map(([key, s]) => (
-            <option key={key} value={key}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        {canceled && <input type="hidden" name="status" value="CANCELED" />}
-      </label>
+        <Select
+          name="status"
+          ariaLabel="Status do pedido"
+          value={next}
+          onChange={setNext}
+          disabled={canceled}
+          options={Object.entries(ORDER_STATUS).map(([key, s]) => ({ value: key, label: s.label }))}
+        />
+      </div>
       {next === "CANCELED" && !canceled && (
         <p className="rounded-2xl bg-rose-50 p-3 text-sm text-rose-800">
           Cancelar devolve ao estoque os itens de pronta entrega. Se a cliente já pagou, faça o reembolso no Mercado Pago.

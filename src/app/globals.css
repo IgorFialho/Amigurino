@@ -215,10 +215,67 @@
   textarea.input {
     @apply min-h-28 leading-relaxed;
   }
-  select.input {
-    @apply appearance-none bg-no-repeat pr-10;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232a1736' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 1rem center;
+  /* sem setinhas nativas nos campos numéricos (usamos botões − e + próprios) */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  /* o Safari ainda mostra o triângulo do <summary> mesmo com list-none */
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* campo com erro + balão de validação (components/ui/form-validation.tsx) */
+  .input[aria-invalid="true"],
+  [aria-invalid="true"]:is(input, textarea):not([type="checkbox"]) {
+    border-color: var(--color-rose-400);
+  }
+  .amg-bubble {
+    position: fixed;
+    z-index: 60;
+    max-width: min(20rem, calc(100vw - 1.5rem));
+    border: 2px solid var(--color-plum);
+    border-radius: 0.9rem;
+    background: var(--color-plum);
+    color: var(--color-cream);
+    padding: 0.5rem 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+    line-height: 1.35;
+    box-shadow: 0 4px 0 0 color-mix(in oklab, var(--color-plum) 35%, transparent);
+    animation: amg-pop 0.15s ease-out;
+    pointer-events: none;
+  }
+  .amg-bubble::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: 1.1rem;
+    width: 12px;
+    height: 12px;
+    background: var(--color-plum);
+    transform: rotate(45deg);
+    border-radius: 2px;
+  }
+
+  /* janelas de aviso/confirmação (components/ui/dialog.tsx) */
+  .amg-dialog::backdrop {
+    background: color-mix(in oklab, var(--color-plum) 45%, transparent);
+    backdrop-filter: blur(3px);
+  }
+  .amg-dialog[open] {
+    animation: amg-pop 0.18s ease-out;
+  }
+  @keyframes amg-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
   }
 
   .card {

@@ -82,8 +82,13 @@ export function RevenueChart({ data }: { data: Point[] }) {
           ))}
         </div>
       </div>
-      <details className="mt-4 text-sm">
-        <summary className="cursor-pointer font-bold text-plum-soft">Ver em tabela</summary>
+      <details className="group mt-4 text-sm">
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold text-plum-soft">
+          Ver em tabela
+          <svg viewBox="0 0 24 24" className="size-3.5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
         <table className="mt-2 w-full max-w-md text-left">
           <thead>
             <tr className="text-plum-soft">
