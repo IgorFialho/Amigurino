@@ -55,9 +55,12 @@ model Product {
   @@index([status])
 }
 
+// kind: "IMAGE" | "VIDEO" — fotos e vídeos ficam no Cloudinary (publicId serve para apagar de lá)
 model ProductImage {
   id        String  @id @default(cuid())
   url       String
+  kind      String  @default("IMAGE")
+  publicId  String?
   alt       String?
   position  Int     @default(0)
   productId String

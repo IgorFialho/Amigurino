@@ -14,7 +14,7 @@ export async function GET() {
     DIRECT_URL: !!process.env.DIRECT_URL,
     AUTH_SECRET: (process.env.AUTH_SECRET ?? "").length >= 16,
     SITE_URL: process.env.SITE_URL ?? null,
-    BLOB_READ_WRITE_TOKEN: !!process.env.BLOB_READ_WRITE_TOKEN,
+    CLOUDINARY_URL: process.env.CLOUDINARY_URL ? (/^cloudinary:\/\/[^:]+:[^@]+@.+/.test(process.env.CLOUDINARY_URL.trim()) ? "ok" : "inválido (use cloudinary://chave:segredo@nuvem, sem aspas)") : false,
     MERCADOPAGO: !!process.env.MERCADOPAGO_ACCESS_TOKEN,
   };
 

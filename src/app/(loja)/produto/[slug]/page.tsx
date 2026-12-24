@@ -13,10 +13,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const product = (await getProductPage(slug))?.product;
   if (!product) return { title: "Produto não encontrado" };
+  const cover = product.images.find((i) => i.kind === "IMAGE");
   return {
     title: product.name,
     description: product.description.slice(0, 160),
-    openGraph: { images: product.images[0] ? [product.images[0].url] : [] },
+    openGraph: { images: cover ? [cover.url] : [] },
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { videoPoster, videoSrc } from "@/lib/media";
 import { ProductImage } from "./product-image";
 
 /**
@@ -12,7 +13,7 @@ export function ProductGallery({
   name,
   seed,
 }: {
-  images: { id: string; url: string; alt: string | null }[];
+  images: { id: string; url: string; alt: string | null; kind?: string }[];
   name: string;
   seed: string;
 }) {
@@ -26,6 +27,13 @@ export function ProductGallery({
     setActive(i);
   }
 
+  // Pausa o vídeo quando a pessoa passa para outra foto
+  function pauseOthers(current: number) {
+    track.current?.querySelectorAll("video").forEach((v) => {
+      if (Number(v.dataset.index) !== current) v.pause();
+    });
+  }
+
   const slides = images.length ? images : [{ id: "placeholder", url: "", alt: null }];
 
   return (
@@ -37,12 +45,26 @@ export function ProductGallery({
           onScroll={(e) => {
             const el = e.currentTarget;
             const i = Math.round(el.scrollLeft / el.clientWidth);
-            if (i !== active) setActive(i);
+            if (i !== active) {
+              setActive(i);
+              pauseOthers(i);
+            }
           }}
           aria-roledescription="carrossel"
         >
           {slides.map((img, i) => (
-            <div key={img.id} className="w-full shrink-0 snap-center" aria-label={`Foto ${i + 1} de ${slides.length}`}>
+            <div key={img.id} className="w-full shrink-0 snap-center" aria-label={`${img.kind === "VIDEO" ? "Vídeo" : "Foto"} ${i + 1} de ${slides.length}`}>
+              {img.kind === "VIDEO" ? (
+                <video
+                  data-index={i}
+                  src={videoSrc(img.url)}
+                  poster={videoPoster(img.url)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-square w-full bg-plum object-cover sm:aspect-[4/5]"
+                />
+              ) : (
               <ProductImage
                 src={img.url || null}
                 alt={img.alt || name}
@@ -51,6 +73,7 @@ export function ProductGallery({
                 sizes="(min-width: 1024px) 640px, 100vw"
                 priority={i === 0}
               />
+              )}
             </div>
           ))}
         </div>
@@ -78,14 +101,21 @@ export function ProductGallery({
             <button
               key={img.id}
               type="button"
-              onClick={() => goTo(i)}
+              onClick={() => { goTo(i); pauseOthers(i); }}
               className={`size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition-all ${
                 i === active ? "border-plum shadow-pop-sm" : "border-plum/15 opacity-70 hover:opacity-100"
               }`}
-              aria-label={`Ver foto ${i + 1}`}
+              aria-label={`Ver ${img.kind === "VIDEO" ? "vídeo" : "foto"} ${i + 1}`}
               aria-current={i === active}
             >
-              <ProductImage src={img.url} alt="" seed={seed} className="size-full" sizes="80px" />
+              {img.kind === "VIDEO" ? (
+                <span className="relative block size-full">
+                  <ProductImage src={videoPoster(img.url, 200)} alt="" seed={seed} className="size-full" sizes="80px" />
+                  <span className="absolute inset-0 grid place-items-center bg-plum/25 text-2xl text-cream">▶</span>
+                </span>
+              ) : (
+                <ProductImage src={img.url} alt="" seed={seed} className="size-full" sizes="80px" />
+              )}
             </button>
           ))}
         </div>

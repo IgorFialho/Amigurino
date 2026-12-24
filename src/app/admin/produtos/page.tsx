@@ -18,7 +18,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     db.product.findMany({
       where,
       orderBy: { updatedAt: "desc" },
-      include: { category: true, images: { orderBy: { position: "asc" }, take: 1 } },
+      include: { category: true, images: { where: { kind: "IMAGE" }, orderBy: { position: "asc" }, take: 1 } },
     }),
     db.product.groupBy({ by: ["status"], _count: true }),
   ]);

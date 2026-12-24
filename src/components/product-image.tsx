@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { cloudinaryLoader, isCloudinary } from "@/lib/media";
 import { YarnBall } from "./brand";
 
 const TINTS = [
@@ -18,6 +21,7 @@ export function tintFor(seed: string) {
 /**
  * Foto do produto — ou um novelo ilustrado quando ainda não há foto.
  * Usa next/image: redimensiona para o tamanho exibido e serve WebP/AVIF.
+ * Fotos do Cloudinary são redimensionadas pelo próprio Cloudinary (não gasta a cota da Vercel).
  */
 export function ProductImage({
   src,
@@ -40,7 +44,15 @@ export function ProductImage({
   return (
     <div className={`relative overflow-hidden ${tint.bg} ${className}`}>
       {src ? (
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={`object-cover ${imgClassName}`} />
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          priority={priority}
+          loader={isCloudinary(src) ? cloudinaryLoader : undefined}
+          className={`object-cover ${imgClassName}`}
+        />
       ) : (
         <div className="knit grid size-full place-items-center">
           <YarnBall className="w-2/5 max-w-28 opacity-90" fill={tint.ball} />

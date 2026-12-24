@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { saveProduct, type AdminState } from "@/actions/admin";
+import { discardUpload, getUploadSignature, saveProduct, type AdminState } from "@/actions/admin";
 import { centsToInput, slugify } from "@/lib/format";
+import { videoPoster, type MediaKind } from "@/lib/media";
 import { FormMessage, SubmitButton } from "../submit-button";
 
 type Category = { id: string; name: string };
@@ -21,14 +22,52 @@ type Product = {
   materials: string | null;
   size: string | null;
   categoryId: string | null;
-  images: { id: string; url: string }[];
+  images: { id: string; url: string; kind: string }[];
 };
 
-type NewImage = { file: File; preview: string };
+/** Arquivo novo: aparece na hora e sobe direto para o Cloudinary em segundo plano. */
+type NewMedia = {
+  key: string;
+  preview: string;
+  kind: MediaKind;
+  progress: number;
+  status: "uploading" | "done" | "error";
+  url?: string;
+  publicId?: string;
+  error?: string;
+};
 
-// A Vercel aceita no máximo 4,5 MB por requisição; deixamos margem para o resto do formulário.
-const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const MAX_SIDE = 1600;
+// Limites do plano gratuito do Cloudinary
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+
+type Signature = { url: string; apiKey: string; folder: string; timestamp: number; signature: string };
+
+/** Envia um arquivo ao Cloudinary mostrando o progresso. */
+function uploadToCloudinary(file: File, sig: Signature, onProgress: (p: number) => void) {
+  return new Promise<{ secure_url: string; public_id: string; resource_type: string }>((resolve, reject) => {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("api_key", sig.apiKey);
+    body.append("timestamp", String(sig.timestamp));
+    body.append("folder", sig.folder);
+    body.append("signature", sig.signature);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", sig.url);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.onload = () => {
+      let res: { error?: { message?: string } } & Record<string, string> = {};
+      try {
+        res = JSON.parse(xhr.responseText);
+      } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && res.secure_url) resolve(res as never);
+      else reject(new Error(res.error?.message || "Falha no envio."));
+    };
+    xhr.onerror = () => reject(new Error("Sem conexão com o servidor de fotos."));
+    xhr.send(body);
+  });
+}
 
 /** Reduz a foto no navegador (máx. 1600px, WebP) antes de enviar. */
 async function shrinkImage(file: File): Promise<File> {
@@ -52,7 +91,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   const [slugTouched, setSlugTouched] = useState(!!product);
   const [madeToOrder, setMadeToOrder] = useState(product?.madeToOrder ?? false);
   const [images, setImages] = useState(product?.images ?? []);
-  const [newImages, setNewImages] = useState<NewImage[]>([]);
+  const [newImages, setNewImages] = useState<NewMedia[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -64,33 +103,52 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     }
   }, [state, product?.images]);
 
-  useEffect(() => () => newImages.forEach((n) => URL.revokeObjectURL(n.preview)), [newImages]);
-
-  const [processing, setProcessing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const patch = (key: string, p: Partial<NewMedia>) => setNewImages((a) => a.map((n) => (n.key === key ? { ...n, ...p } : n)));
 
   async function addFiles(list: FileList | null) {
     if (!list) return;
-    setProcessing(true);
     setUploadError(null);
-    try {
-      const files = Array.from(list).filter((f) => f.type.startsWith("image/"));
-      const added = await Promise.all(
-        files.map(async (original) => {
-          const file = await shrinkImage(original);
-          return { file, preview: URL.createObjectURL(file) };
-        }),
-      );
-      setNewImages((prev) => [...prev, ...added]);
-    } catch {
-      setUploadError("Não foi possível ler uma das fotos. Tente outro arquivo.");
-    } finally {
-      setProcessing(false);
-    }
+    const files = Array.from(list).filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
+    if (!files.length) return setUploadError("Escolha fotos (JPG, PNG, WEBP…) ou vídeos (MP4, MOV…).");
+
+    const sig = await getUploadSignature().catch(() => ({ error: "Não foi possível iniciar o envio. Tente de novo." }));
+    if ("error" in sig) return setUploadError(sig.error);
+
+    // Entra na lista na mesma ordem em que foi escolhido; o envio acontece em paralelo.
+    const items: NewMedia[] = files.map((file) => ({
+      key: `${Date.now()}-${Math.random()}`,
+      preview: URL.createObjectURL(file),
+      kind: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
+      progress: 0,
+      status: "uploading",
+    }));
+    setNewImages((prev) => [...prev, ...items]);
+
+    await Promise.all(
+      files.map(async (original, idx) => {
+        const { key, kind } = items[idx];
+        const file = kind === "IMAGE" ? await shrinkImage(original).catch(() => original) : original;
+        const limit = kind === "VIDEO" ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+        if (file.size > limit) return patch(key, { status: "error", error: `Arquivo maior que ${limit / 1024 / 1024} MB` });
+        try {
+          const res = await uploadToCloudinary(file, sig, (progress) => patch(key, { progress }));
+          patch(key, { status: "done", progress: 100, url: res.secure_url, publicId: res.public_id });
+        } catch (err) {
+          patch(key, { status: "error", error: err instanceof Error ? err.message : "Falha no envio." });
+        }
+      }),
+    );
   }
 
-  const pendingBytes = newImages.reduce((s, n) => s + n.file.size, 0);
-  const tooBig = pendingBytes > MAX_REQUEST_BYTES;
+  function removeNew(n: NewMedia) {
+    setNewImages((a) => a.filter((x) => x.key !== n.key));
+    URL.revokeObjectURL(n.preview);
+    if (n.url && n.publicId) discardUpload(n.url, n.publicId, n.kind).catch(() => {});
+  }
+
+  const uploading = newImages.some((n) => n.status === "uploading");
+  const failed = newImages.filter((n) => n.status === "error").length;
 
   function move<T>(arr: T[], from: number, to: number) {
     const copy = [...arr];
@@ -100,13 +158,16 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   }
 
   function handleSubmit(formData: FormData) {
-    formData.delete("newImages");
-    for (const n of newImages) formData.append("newImages", n.file);
+    const done = newImages.filter((n) => n.status === "done");
+    formData.set("newMedia", JSON.stringify(done.map((n) => ({ url: n.url, publicId: n.publicId, kind: n.kind }))));
     formData.set("imageOrder", JSON.stringify(images.map((i) => i.id)));
     return action(formData);
   }
 
   const totalImages = images.length + newImages.length;
+  // A capa da loja é a primeira FOTO (vídeos não viram capa)
+  const coverKey =
+    images.find((i) => i.kind !== "VIDEO")?.id ?? newImages.find((n) => n.kind === "IMAGE" && n.status !== "error")?.key;
 
   return (
     <form ref={formRef} action={handleSubmit} className="grid gap-6 xl:grid-cols-[1fr_360px]">
@@ -170,15 +231,16 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
 
         <section className="rounded-3xl border-2 border-plum/10 bg-white p-6">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold">Fotos</h2>
-            <span className="text-sm text-plum-soft">A primeira é a capa · arraste com as setas</span>
+            <h2 className="font-display text-xl font-semibold">Fotos e vídeos</h2>
+            <span className="text-sm text-plum-soft">A primeira foto é a capa · reordene com as setas</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {images.map((img, i) => (
               <Thumb
                 key={img.id}
                 src={img.url}
-                cover={i === 0}
+                kind={img.kind as MediaKind}
+                cover={img.id === coverKey}
                 onLeft={i > 0 ? () => setImages((a) => move(a, i, i - 1)) : undefined}
                 onRight={i < images.length - 1 ? () => setImages((a) => move(a, i, i + 1)) : undefined}
                 onRemove={() => setImages((a) => a.filter((x) => x.id !== img.id))}
@@ -186,13 +248,16 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             ))}
             {newImages.map((n, i) => (
               <Thumb
-                key={n.preview}
+                key={n.key}
                 src={n.preview}
-                cover={images.length === 0 && i === 0}
+                kind={n.kind}
+                local
+                upload={n}
+                cover={n.key === coverKey}
                 isNew
                 onLeft={i > 0 ? () => setNewImages((a) => move(a, i, i - 1)) : undefined}
                 onRight={i < newImages.length - 1 ? () => setNewImages((a) => move(a, i, i + 1)) : undefined}
-                onRemove={() => setNewImages((a) => a.filter((x) => x.preview !== n.preview))}
+                onRemove={() => removeNew(n)}
               />
             ))}
             <button
@@ -207,15 +272,15 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             >
               <span>
                 <span className="block text-3xl">＋</span>
-                Adicionar fotos
-                <span className="block text-xs font-normal">ou arraste aqui</span>
+                Fotos ou vídeos
+                <span className="block text-xs font-normal">clique ou arraste aqui</span>
               </span>
             </button>
           </div>
           <input
             ref={fileInput}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+            accept="image/*,video/*"
             multiple
             className="hidden"
             onChange={(e) => {
@@ -223,14 +288,17 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
               e.target.value = "";
             }}
           />
-          {processing && <p className="hint mt-3">Preparando as fotos…</p>}
+          {uploading && <p className="hint mt-3">Enviando arquivos… você pode continuar preenchendo o formulário.</p>}
           {uploadError && <p className="mt-3 text-sm font-bold text-rose-700">{uploadError}</p>}
-          {tooBig && (
+          {failed > 0 && (
             <p className="mt-3 text-sm font-bold text-rose-700">
-              As fotos novas somam {(pendingBytes / 1024 / 1024).toFixed(1)} MB — salve com menos fotos por vez (limite de 4 MB por envio).
+              {failed === 1 ? "1 arquivo não foi enviado" : `${failed} arquivos não foram enviados`} — remova e tente de novo.
             </p>
           )}
-          {totalImages === 0 && <p className="hint mt-3">Produtos publicados precisam de pelo menos uma foto. As fotos são otimizadas automaticamente.</p>}
+          <p className="hint mt-3">
+            {totalImages === 0 ? "Produtos publicados precisam de pelo menos uma foto. " : ""}
+            Fotos até 10 MB e vídeos até 100 MB. Tudo é otimizado automaticamente.
+          </p>
         </section>
       </div>
 
@@ -303,8 +371,8 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         </section>
 
         <FormMessage state={state} />
-        <SubmitButton className="btn btn-dark w-full text-lg" pendingText="Salvando…" disabled={processing || tooBig}>
-          {product ? "Salvar alterações" : "Criar produto"}
+        <SubmitButton className="btn btn-dark w-full text-lg" pendingText="Salvando…" disabled={uploading}>
+          {uploading ? "Aguarde o envio dos arquivos…" : product ? "Salvar alterações" : "Criar produto"}
         </SubmitButton>
       </div>
     </form>
@@ -313,6 +381,9 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
 
 function Thumb({
   src,
+  kind = "IMAGE",
+  local,
+  upload,
   cover,
   isNew,
   onLeft,
@@ -320,20 +391,48 @@ function Thumb({
   onRemove,
 }: {
   src: string;
+  kind?: MediaKind;
+  local?: boolean;
+  upload?: NewMedia;
   cover: boolean;
   isNew?: boolean;
   onLeft?: () => void;
   onRight?: () => void;
   onRemove: () => void;
 }) {
+  const isVideo = kind === "VIDEO";
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-2xl border-2 border-plum/15 bg-paper">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className="size-full object-cover" />
-      <div className="absolute top-2 left-2 flex gap-1">
+    <div
+      className={`group relative aspect-square overflow-hidden rounded-2xl border-2 bg-paper ${
+        upload?.status === "error" ? "border-rose-400" : "border-plum/15"
+      }`}
+    >
+      {isVideo && local ? (
+        <video src={src} muted playsInline preload="metadata" className="size-full object-cover" />
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img src={isVideo ? videoPoster(src, 400) : src} alt="" className="size-full object-cover" />
+      )}
+      <div className="absolute top-2 left-2 flex flex-wrap gap-1">
         {cover && <span className="chip bg-plum text-cream">Capa</span>}
-        {isNew && <span className="chip bg-lilac-300">Nova</span>}
+        {isVideo && <span className="chip bg-sky-300">▶ Vídeo</span>}
+        {isNew && upload?.status === "done" && <span className="chip bg-lilac-300">Nova</span>}
       </div>
+      {upload?.status === "uploading" && (
+        <div className="absolute inset-0 grid place-items-center bg-plum/45 px-4 text-cream">
+          <div className="w-full text-center text-sm font-bold">
+            Enviando {upload.progress}%
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream/30">
+              <div className="h-full rounded-full bg-mint-300 transition-[width]" style={{ width: `${upload.progress}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
+      {upload?.status === "error" && (
+        <div className="absolute inset-x-2 top-10 rounded-xl bg-rose-100 px-2 py-1 text-center text-xs font-bold text-rose-700">
+          {upload.error || "Falha no envio"}
+        </div>
+      )}
       <div className="absolute inset-x-2 bottom-2 flex justify-between gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
         <div className="flex gap-1">
           <IconBtn onClick={onLeft} label="Mover para a esquerda">←</IconBtn>

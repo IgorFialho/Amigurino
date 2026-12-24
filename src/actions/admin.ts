@@ -9,7 +9,8 @@ import { parseBRLToCents, slugify } from "@/lib/format";
 import { cancelOrder } from "@/lib/orders";
 import { DEFAULT_SETTINGS, invalidateSettings, type SettingKey } from "@/lib/settings";
 import { invalidateCatalog } from "@/lib/catalog";
-import { deleteImage, saveImage } from "@/lib/uploads";
+import { parseUploadedMedia, removeMedia } from "@/lib/uploads";
+import { deleteMedia, isOwnUpload, uploadSignature } from "@/lib/cloudinary";
 
 export type AdminState = { error?: string; success?: string } | null;
 
@@ -27,6 +28,24 @@ async function uniqueProductSlug(base: string, ignoreId?: string) {
     if (!found || found.id === ignoreId) return slug;
     slug = `${root}-${i}`;
   }
+}
+
+/* ===================== FOTOS E VÍDEOS ===================== */
+
+/** Assinatura para o navegador enviar um arquivo direto ao Cloudinary. */
+export async function getUploadSignature() {
+  await requireAdmin();
+  const sig = uploadSignature();
+  if (!sig) return { error: "Armazenamento de fotos não configurado: adicione a variável CLOUDINARY_URL." } as const;
+  return sig;
+}
+
+/** Apaga do Cloudinary um arquivo que foi enviado mas removido antes de salvar o produto. */
+export async function discardUpload(url: string, publicId: string, kind: string) {
+  await requireAdmin();
+  if (!isOwnUpload(url)) return;
+  const inUse = await db.productImage.findFirst({ where: { publicId } });
+  if (!inUse) await deleteMedia(publicId, kind);
 }
 
 /* ===================== PRODUTOS ===================== */
@@ -79,16 +98,13 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
   } catch {
     keepIds = [];
   }
-  const files = formData.getAll("newImages").filter((f): f is File => f instanceof File && f.size > 0);
-  if (data.status === "PUBLISHED" && keepIds.length + files.length === 0) {
-    return { error: "Adicione pelo menos uma foto antes de publicar." };
-  }
-
-  let newUrls: string[] = [];
-  try {
-    newUrls = await Promise.all(files.map((f) => saveImage(f)));
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Falha ao enviar imagens." };
+  // Arquivos novos já foram enviados pelo navegador ao Cloudinary; aqui chegam só os endereços.
+  const newMedia = parseUploadedMedia(formData.get("newMedia"));
+  if (data.status === "PUBLISHED") {
+    const keptPhotos = id ? await db.productImage.count({ where: { productId: id, id: { in: keepIds }, kind: "IMAGE" } }) : 0;
+    if (keptPhotos + newMedia.filter((m) => m.kind === "IMAGE").length === 0) {
+      return { error: "Adicione pelo menos uma foto antes de publicar (o vídeo não serve de capa)." };
+    }
   }
 
   const slug = await uniqueProductSlug(data.slug || data.name, id);
@@ -109,12 +125,12 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
   };
 
   let productId = id;
-  let removedUrls: string[] = [];
+  let removed: { publicId: string | null; kind: string }[] = [];
   await db.$transaction(async (tx) => {
     if (id) {
       const existing = await tx.productImage.findMany({ where: { productId: id } });
       const toRemove = existing.filter((img) => !keepIds.includes(img.id));
-      removedUrls = toRemove.map((i) => i.url);
+      removed = toRemove;
       await tx.productImage.deleteMany({ where: { id: { in: toRemove.map((i) => i.id) } } });
       await tx.product.update({ where: { id }, data: fields });
       for (const [position, imgId] of keepIds.entries()) {
@@ -124,13 +140,20 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
       const created = await tx.product.create({ data: fields });
       productId = created.id;
     }
-    if (newUrls.length) {
+    if (newMedia.length) {
       await tx.productImage.createMany({
-        data: newUrls.map((url, i) => ({ url, productId: productId!, alt: data.name, position: keepIds.length + i })),
+        data: newMedia.map((m, i) => ({
+          url: m.url,
+          publicId: m.publicId,
+          kind: m.kind,
+          productId: productId!,
+          alt: data.name,
+          position: keepIds.length + i,
+        })),
       });
     }
   });
-  await Promise.all(removedUrls.map(deleteImage));
+  await removeMedia(removed);
 
   refreshStore();
   if (!id) redirect(`/admin/produtos/${productId}?salvo=1`);
@@ -143,7 +166,7 @@ export async function deleteProduct(formData: FormData) {
   const product = await db.product.findUnique({ where: { id }, include: { images: true } });
   if (product) {
     await db.product.delete({ where: { id } });
-    await Promise.all(product.images.map((i) => deleteImage(i.url)));
+    await removeMedia(product.images);
   }
   refreshStore();
   redirect("/admin/produtos");

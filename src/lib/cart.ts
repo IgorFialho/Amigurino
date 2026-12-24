@@ -68,7 +68,7 @@ export async function getCartDetails() {
   const products = entries.length
     ? await db.product.findMany({
         where: { id: { in: entries.map((e) => e.p) } },
-        include: { images: { orderBy: { position: "asc" }, take: 1 } },
+        include: { images: { where: { kind: "IMAGE" }, orderBy: { position: "asc" }, take: 1 } },
       })
     : [];
 

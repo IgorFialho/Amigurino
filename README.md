@@ -60,13 +60,14 @@ Loja virtual de amigurumis feitos à mão, com painel administrativo completo.
    | `AUTH_SECRET` | um segredo longo e aleatório (pode ser o mesmo do `.env`) |
    | `SITE_URL` | o endereço do site, ex.: `https://amigurino.vercel.app` |
    | `MERCADOPAGO_ACCESS_TOKEN` | opcional — vazio = modo demonstração |
-3. Em **Storage → Create → Blob**, crie um Blob store e conecte ao projeto
-   (isso cria a variável `BLOB_READ_WRITE_TOKEN`, usada para guardar as fotos dos produtos).
-4. Faça um novo deploy (**Deployments → Redeploy**) para aplicar as variáveis.
+   | `CLOUDINARY_URL` | `cloudinary://<chave>:<segredo>@<nuvem>` (Cloudinary → Settings → API Keys) |
+3. Faça um novo deploy (**Deployments → Redeploy**) para aplicar as variáveis.
 
 O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `us-east-2`, para as consultas ao banco serem rápidas.
 
 ## Observações
-- Em desenvolvimento, as fotos enviadas ficam em `storage/uploads/`; em produção, no Vercel Blob.
-  As fotos são reduzidas no navegador (máx. 1600px, WebP) antes do envio.
+- Fotos e vídeos dos produtos ficam no **Cloudinary** (pasta `amigurino/produtos`). O navegador envia
+  direto para lá, com uma assinatura gerada pelo servidor; por isso vídeos grandes não esbarram no limite
+  de 4,5 MB da Vercel. Fotos são reduzidas no navegador (máx. 1600px, WebP); limites: fotos 10 MB, vídeos 100 MB.
+  A capa do produto é sempre a primeira **foto**; vídeos aparecem na galeria da página do produto.
 - Defina uma senha forte em `ADMIN_PASSWORD` **antes** de rodar `npm run setup` (ainda não há tela de troca de senha).

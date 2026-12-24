@@ -4,12 +4,12 @@ out
 next-env.d.ts
 *.tsbuildinfo
 
-# uploads locais
-storage/uploads/*
-!storage/uploads/.gitkeep
 
 .env
 .env.local
 
 # vercel
 .vercel
+
+.vercel
+.env*

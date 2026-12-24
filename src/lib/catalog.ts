@@ -29,7 +29,8 @@ const cardSelect = {
   madeToOrder: true,
   productionDays: true,
   category: { select: { name: true } },
-  images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+  // capa = primeira FOTO (vídeos aparecem só na galeria da página do produto)
+  images: { where: { kind: "IMAGE" }, orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
 } satisfies Prisma.ProductSelect;
 
 const opts = { tags: [CATALOG_TAG], revalidate: 300 };
@@ -128,7 +129,7 @@ export const getProductPage = unstable_cache(
         size: true,
         categoryId: true,
         category: { select: { name: true, slug: true } },
-        images: { orderBy: { position: "asc" }, select: { id: true, url: true, alt: true } },
+        images: { orderBy: { position: "asc" }, select: { id: true, url: true, alt: true, kind: true } },
       },
     });
     if (!product) return null;

@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@prisma/client": "^6.10.0",
-    "@vercel/blob": "^3.0.1",
     "bcryptjs": "^3.0.2",
     "jose": "^5.9.6",
     "next": "^15.3.0",

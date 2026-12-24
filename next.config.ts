@@ -5,12 +5,10 @@ const nextConfig: NextConfig = {
     // Serve as fotos em AVIF/WebP, bem mais leves que PNG/JPG
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
-    // Fotos enviadas pelo painel ficam no Vercel Blob em produção
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    // Fotos enviadas pelo painel ficam no Cloudinary (que também redimensiona — ver lib/media.ts)
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
   experimental: {
-    // Permite upload de fotos dos produtos via Server Actions
-    serverActions: { bodySizeLimit: "12mb" },
     // Mantém páginas já visitadas em memória por 30s: voltar/reabrir fica instantâneo.
     // (Ações como adicionar à sacola ou salvar no painel limpam esse cache na hora.)
     staleTimes: { dynamic: 30, static: 180 },
