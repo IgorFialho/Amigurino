@@ -114,7 +114,10 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
     }
   }
 
-  const slug = await uniqueProductSlug(data.slug || data.name, id);
+  // Link da página (/produto/...): criado a partir do nome no cadastro e mantido nas edições,
+  // para não quebrar links já compartilhados.
+  const current = id ? await db.product.findUnique({ where: { id }, select: { slug: true } }) : null;
+  const slug = data.slug ? await uniqueProductSlug(data.slug, id) : current?.slug ?? (await uniqueProductSlug(data.name, id));
   const fields = {
     name: data.name,
     slug,

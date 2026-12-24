@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { discardUpload, getUploadSignature, saveProduct, type AdminState } from "@/actions/admin";
-import { MAX_FEATURED, centsToInput, slugify } from "@/lib/format";
+import { MAX_FEATURED, centsToInput } from "@/lib/format";
 import { videoPoster, type MediaKind } from "@/lib/media";
 import { FormMessage, SubmitButton } from "../submit-button";
 import { NumberField } from "../ui/number-field";
@@ -89,8 +89,6 @@ async function shrinkImage(file: File): Promise<File> {
 export function ProductForm({ categories, product }: { categories: Category[]; product?: Product }) {
   const [state, action] = useActionState<AdminState, FormData>(saveProduct, null);
   const [name, setName] = useState(product?.name ?? "");
-  const [slug, setSlug] = useState(product?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(!!product);
   const [madeToOrder, setMadeToOrder] = useState(product?.madeToOrder ?? false);
   const [images, setImages] = useState(product?.images ?? []);
   const [newImages, setNewImages] = useState<NewMedia[]>([]);
@@ -187,26 +185,8 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
                 required
                 value={name}
                 placeholder="Ex.: Preguiça Caramelo"
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (!slugTouched) setSlug(slugify(e.target.value));
-                }}
+                onChange={(e) => setName(e.target.value)}
               />
-            </label>
-            <label className="field">
-              <span className="label">Endereço na loja</span>
-              <div className="flex items-center rounded-2xl border-2 border-plum/15 bg-paper pl-4 focus-within:border-lilac-500">
-                <span className="text-sm text-plum-soft">/produto/</span>
-                <input
-                  className="w-full bg-transparent py-3 pr-4 outline-none"
-                  name="slug"
-                  value={slug}
-                  onChange={(e) => {
-                    setSlugTouched(true);
-                    setSlug(slugify(e.target.value));
-                  }}
-                />
-              </div>
             </label>
             <label className="field">
               <span className="label">Descrição</span>

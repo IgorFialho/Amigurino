@@ -49,6 +49,7 @@ model Product {
   category       Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   images         ProductImage[]
   orderItems     OrderItem[]
+  costSheet      CostSheet?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
@@ -118,4 +119,47 @@ model OrderItem {
 model Setting {
   key   String @id
   value String
+}
+
+/* ===================== CUSTOS E PRECIFICAÇÃO ===================== */
+
+// Insumo comprado em pacote. kind: "EYE" (olhinhos, em pares) | "YARN" (linha, em gramas) | "STUFFING" (enchimento, em gramas)
+model Supply {
+  id             String          @id @default(cuid())
+  kind           String
+  name           String
+  packQuantity   Float
+  packPriceCents Int
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  items          CostSheetItem[]
+}
+
+// Ficha de custo de uma peça. laborMode: "TIME" (minutos × valor da hora) | "FIXED" (valor fechado)
+model CostSheet {
+  id              String          @id @default(cuid())
+  name            String
+  productId       String?         @unique
+  product         Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  laborMode       String          @default("TIME")
+  laborMinutes    Int             @default(0)
+  laborFixedCents Int             @default(0)
+  priceCents      Int?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  items           CostSheetItem[]
+}
+
+// Linha da ficha. kind: "EYE" | "YARN" | "STUFFING" (usam um insumo) | "EXTRA" (descrição + valor)
+model CostSheetItem {
+  id          String    @id @default(cuid())
+  sheetId     String
+  sheet       CostSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  kind        String
+  supplyId    String?
+  supply      Supply?   @relation(fields: [supplyId], references: [id], onDelete: Restrict)
+  quantity    Float     @default(0)
+  description String?
+  extraCents  Int       @default(0)
+  position    Int       @default(0)
 }

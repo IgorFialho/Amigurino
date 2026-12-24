@@ -4,6 +4,9 @@ import { deleteProduct } from "@/actions/admin";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { ProductForm } from "@/components/admin/product-form";
 import { SubmitButton } from "@/components/submit-button";
+import Link from "next/link";
+import { getPricingConfig, getSupplies } from "@/lib/pricing-server";
+import { brl, computeSheet, percent, type ItemKind } from "@/lib/pricing";
 
 export const metadata = { title: "Editar produto" };
 
@@ -23,6 +26,25 @@ export default async function EditProductPage({
   ]);
   if (!product) notFound();
 
+  // Ficha de custo vinculada (se houver): custo, preço sugerido e lucro com o preço atual da loja
+  const sheet = await db.costSheet.findUnique({ where: { productId: id }, include: { items: true } });
+  let costInfo: { cost: number; suggested: number | null; profit: number; margin: number } | null = null;
+  if (sheet) {
+    const [supplies, config] = await Promise.all([getSupplies(), getPricingConfig()]);
+    const r = computeSheet(
+      {
+        items: sheet.items.map((i) => ({ ...i, kind: i.kind as ItemKind })),
+        laborMode: sheet.laborMode === "FIXED" ? "FIXED" : "TIME",
+        laborMinutes: sheet.laborMinutes,
+        laborFixedCents: sheet.laborFixedCents,
+        priceCents: product.priceCents,
+      },
+      supplies,
+      config,
+    );
+    costInfo = { cost: r.cost, suggested: r.suggested, profit: r.card.profit, margin: r.card.margin };
+  }
+
   return (
     <>
       <PageHeader
@@ -36,6 +58,43 @@ export default async function EditProductPage({
         </p>
       )}
       <ProductForm categories={categories} product={product} />
+
+      <Panel title="Custo e lucro" className="mt-8">
+        {sheet && costInfo ? (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm sm:grid-cols-4">
+              <div>
+                <dt className="text-plum-soft">Custo da peça</dt>
+                <dd className="text-lg font-black tabular-nums">{brl(costInfo.cost)}</dd>
+              </div>
+              <div>
+                <dt className="text-plum-soft">Preço sugerido</dt>
+                <dd className="text-lg font-black tabular-nums">{costInfo.suggested != null ? brl(costInfo.suggested) : "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-plum-soft">Preço na loja</dt>
+                <dd className="text-lg font-black tabular-nums">{brl(product.priceCents / 100)}</dd>
+              </div>
+              <div>
+                <dt className="text-plum-soft">Lucro (cartão)</dt>
+                <dd className={`text-lg font-black tabular-nums ${costInfo.profit < 0 ? "text-rose-700" : "text-mint-800"}`}>
+                  {brl(costInfo.profit)} <span className="text-sm">({percent(costInfo.margin)})</span>
+                </dd>
+              </div>
+            </dl>
+            <Link href={`/admin/custos/${sheet.id}`} className="btn btn-light btn-sm">
+              Abrir ficha de custo
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="max-w-xl text-sm text-plum-soft">Calcule quanto custa fazer esta peça e quanto cobrar para ter lucro.</p>
+            <Link href={`/admin/custos/novo?produto=${product.id}`} className="btn btn-primary btn-sm">
+              Criar ficha de custo
+            </Link>
+          </div>
+        )}
+      </Panel>
 
       <Panel title="Zona de perigo" className="mt-8 border-rose-200">
         <div className="flex flex-wrap items-center justify-between gap-4">
