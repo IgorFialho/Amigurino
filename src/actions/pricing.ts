@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { parseBRLToCents } from "@/lib/format";
-import { EYE_SIZES, computeSheet, parseDecimal, type SheetInput } from "@/lib/pricing";
+import { computeSheet, parseDecimal, type SheetInput } from "@/lib/pricing";
 import { PRICING_KEYS, getPricingConfig, getSupplies } from "@/lib/pricing-server";
 import { invalidateCatalog } from "@/lib/catalog";
 
@@ -59,13 +59,16 @@ export async function saveSupply(_prev: PricingState, formData: FormData): Promi
   const kind = String(formData.get("kind"));
   if (!["EYE", "YARN", "STUFFING"].includes(kind)) return { error: "Tipo de insumo inválido." };
 
-  let name = String(formData.get("name") ?? "").trim();
-  if (kind === "EYE") {
-    const size = String(formData.get("size") ?? "");
-    if (!EYE_SIZES.includes(size as (typeof EYE_SIZES)[number])) return { error: "Escolha o tamanho do olhinho." };
-    name = size === "Especial" && name ? `Especial · ${name}` : size;
-  }
-  if (!name) return { error: kind === "YARN" ? "Dê um nome à linha (ex.: Chenille rosa)." : "Dê um nome ao enchimento." };
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name)
+    return {
+      error:
+        kind === "EYE"
+          ? "Digite o tamanho ou tipo do olhinho (ex.: 10 mm)."
+          : kind === "YARN"
+            ? "Dê um nome à linha (ex.: Chenille rosa)."
+            : "Dê um nome ao enchimento.",
+    };
 
   const packQuantity = parseDecimal(String(formData.get("packQuantity") ?? ""));
   const packPriceCents = parseBRLToCents(String(formData.get("packPrice") ?? ""));

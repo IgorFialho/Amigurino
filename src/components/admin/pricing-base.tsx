@@ -5,7 +5,6 @@ import { deleteSupply, savePricingConfig, saveSupply, type PricingState } from "
 import { centsToInput } from "@/lib/format";
 import { EYE_SIZES, SUPPLY_KINDS, brl, brlUnit, parseDecimal, unitCost, type PricingConfig, type SupplyKind } from "@/lib/pricing";
 import { FormMessage, SubmitButton } from "../submit-button";
-import { Select } from "../ui/select";
 
 /* ===================== VALORES PADRÃO ===================== */
 
@@ -134,8 +133,7 @@ export function SupplySection({ kind, supplies }: { kind: SupplyKind; supplies: 
 function SupplyForm({ kind, supply, onDone }: { kind: SupplyKind; supply?: SupplyRow; onDone: () => void }) {
   const [state, action] = useActionState<PricingState, FormData>(saveSupply, null);
   const k = SUPPLY_KINDS[kind];
-  const initialSize = supply ? (EYE_SIZES.find((s) => supply.name === s || supply.name.startsWith(s + " ")) ?? "Especial") : "10 mm";
-  const [size, setSize] = useState<string>(initialSize);
+  const [size, setSize] = useState<string>(supply?.name ?? "");
   const [packQuantity, setPackQuantity] = useState(supply ? qty(supply.packQuantity) : "");
   const [packPrice, setPackPrice] = useState(supply ? centsToInput(supply.packPriceCents) : "");
   const unit = unitCost({ packQuantity: parseDecimal(packQuantity), packPriceCents: Math.round(parseDecimal(packPrice) * 100) });
@@ -144,7 +142,6 @@ function SupplyForm({ kind, supply, onDone }: { kind: SupplyKind; supply?: Suppl
     if (state?.success) onDone();
   }, [state, onDone]);
 
-  const specialName = supply?.name.startsWith("Especial · ") ? supply.name.slice("Especial · ".length) : "";
 
   return (
     <form action={action} className="grid gap-3">
@@ -153,11 +150,34 @@ function SupplyForm({ kind, supply, onDone }: { kind: SupplyKind; supply?: Suppl
       <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_1fr]">
         {kind === "EYE" ? (
           <div className="field">
-            <span className="label">Tamanho / tipo</span>
-            <Select name="size" ariaLabel="Tamanho do olhinho" value={size} onChange={setSize} options={EYE_SIZES.map((s) => ({ value: s, label: s }))} />
-            {size === "Especial" && (
-              <input className="input mt-2" name="name" defaultValue={specialName} placeholder="Descrição (ex.: olho de gato 12 mm)" maxLength={60} />
-            )}
+            <label className="label" htmlFor={`eye-${supply?.id ?? "novo"}`}>
+              Tamanho / tipo
+            </label>
+            <input
+              id={`eye-${supply?.id ?? "novo"}`}
+              className="input"
+              name="name"
+              required
+              value={size}
+              onChange={(e) => setSize(e.target.value)}
+              placeholder="Ex.: 12 mm, olho de gato…"
+              maxLength={80}
+            />
+            {/* atalhos: tocam e preenchem o campo */}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {EYE_SIZES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSize(s)}
+                  className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
+                    size === s ? "border-plum bg-lilac-200" : "border-plum/15 bg-white hover:border-plum/40"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <label className="field">
