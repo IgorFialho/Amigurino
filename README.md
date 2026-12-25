@@ -61,6 +61,8 @@ Loja virtual de amigurumis feitos à mão, com painel administrativo completo.
    | `SITE_URL` | o endereço do site, ex.: `https://amigurino.vercel.app` |
    | `MERCADOPAGO_ACCESS_TOKEN` | opcional — vazio = modo demonstração |
    | `CLOUDINARY_URL` | `cloudinary://<chave>:<segredo>@<nuvem>` (Cloudinary → Settings → API Keys) |
+   | `BREVO_API_KEY` | opcional — chave da API do Brevo (`xkeysib-…`), para o e-mail de "Esqueci minha senha" |
+   | `EMAIL_FROM` | opcional — remetente confirmado no Brevo, ex.: `"Amigurino" <loja@gmail.com>` |
 3. Faça um novo deploy (**Deployments → Redeploy**) para aplicar as variáveis.
 
 O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `us-east-2`, para as consultas ao banco serem rápidas.
@@ -70,4 +72,9 @@ O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `u
   direto para lá, com uma assinatura gerada pelo servidor; por isso vídeos grandes não esbarram no limite
   de 4,5 MB da Vercel. Fotos são reduzidas no navegador (máx. 1600px, WebP); limites: fotos 10 MB, vídeos 100 MB.
   A capa do produto é sempre a primeira **foto**; vídeos aparecem na galeria da página do produto.
-- Defina uma senha forte em `ADMIN_PASSWORD` **antes** de rodar `npm run setup` (ainda não há tela de troca de senha).
+- Defina uma senha forte em `ADMIN_PASSWORD` **antes** de rodar `npm run setup`. Com o e-mail configurado,
+  dá para trocar qualquer senha (inclusive a do admin) em **Entrar → Esqueci minha senha**.
+- **Esqueci minha senha**: com `BREVO_API_KEY` e `EMAIL_FROM` preenchidos, a pessoa recebe pelo Brevo um link
+  para criar uma nova senha (vale 1 hora, uso único; no máximo 1 pedido por minuto e 5 por hora por conta).
+  No Brevo, o bloqueio de IPs precisa ficar desativado para chaves API, porque a Vercel muda de IP.
+  Para testar localmente sem enviar nada, use `EMAIL_DEV_LOG=1`: o e-mail aparece no terminal.

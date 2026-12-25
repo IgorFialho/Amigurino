@@ -7,11 +7,16 @@ import { NumberField } from "../ui/number-field";
 
 type Category = { id: string; name: string; description: string | null; position: number };
 
-export function CategoryForm({ category }: { category?: Category }) {
+export function CategoryForm({ category, onCreated }: { category?: Category; onCreated?: () => void }) {
   const [state, action] = useActionState<AdminState, FormData>(saveCategory, null);
   const ref = useRef<HTMLFormElement>(null);
+  const onCreatedRef = useRef(onCreated);
+  onCreatedRef.current = onCreated;
   useEffect(() => {
-    if (state?.success && !category) ref.current?.reset();
+    if (state?.success && !category) {
+      ref.current?.reset();
+      onCreatedRef.current?.();
+    }
   }, [state, category]);
 
   return (

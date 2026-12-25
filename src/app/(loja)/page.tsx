@@ -32,7 +32,7 @@ export default async function HomePage() {
               Bichinhos de crochê que viram <em className="squiggle font-semibold">família</em>.
             </h1>
             <p className="mt-6 max-w-lg text-base leading-relaxed text-plum-soft md:mt-8 md:text-lg">{settings.tagline}</p>
-            <div className="mt-7 grid grid-cols-[1.35fr_1fr] gap-3 sm:flex sm:flex-wrap md:mt-9">
+            <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap md:mt-9">
               <Link href="/loja" className="btn btn-dark px-4 text-base md:px-6 md:text-lg">
                 Conhecer a turma
                 <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -125,8 +125,11 @@ export default async function HomePage() {
               Prontos pra <em className="font-semibold">abraçar</em>
             </h2>
           </div>
-          <Link href="/loja" className="btn btn-light btn-sm">
+          <Link href="/loja" className="btn btn-light btn-sm shrink-0 whitespace-nowrap">
             Ver todos
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
           </Link>
         </div>
         {showcase.length ? (

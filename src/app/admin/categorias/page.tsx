@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { deleteCategory } from "@/actions/admin";
 import { PageHeader, Panel, Empty } from "@/components/admin/ui";
 import { CategoryForm } from "@/components/admin/category-form";
+import { NewCategoryPanel } from "@/components/admin/new-category-panel";
 import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Categorias" };
@@ -18,7 +19,7 @@ export default async function AdminCategoriesPage() {
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Panel title="Todas as categorias">
           {categories.length === 0 ? (
-            <Empty>Nenhuma categoria ainda — crie a primeira ao lado.</Empty>
+            <Empty>Nenhuma categoria ainda — crie a primeira em “Nova categoria”.</Empty>
           ) : (
             <ul className="space-y-3">
               {categories.map((c) => (
@@ -53,9 +54,7 @@ export default async function AdminCategoriesPage() {
             </ul>
           )}
         </Panel>
-        <Panel title="Nova categoria" className="h-fit">
-          <CategoryForm />
-        </Panel>
+        <NewCategoryPanel />
       </div>
     </>
   );

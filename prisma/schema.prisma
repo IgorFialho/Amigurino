@@ -17,7 +17,26 @@ model User {
   phone        String?
   role         String   @default("CUSTOMER")
   createdAt    DateTime @default(now())
+  // preenchido quando a pessoa prova que o e-mail é dela (ao usar o link de nova senha)
+  emailVerifiedAt DateTime?
   orders       Order[]
+  authCodes    AuthCode[]
+}
+
+// Códigos de uso único enviados por e-mail. Guardamos só o hash (HMAC), nunca o código.
+// purpose: "RESET_PASSWORD" (link de "Esqueci minha senha")
+model AuthCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose, createdAt])
 }
 
 model Category {
