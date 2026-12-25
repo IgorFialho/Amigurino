@@ -57,6 +57,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             <dl className="mt-4 space-y-1 border-t-2 border-dashed border-plum/10 pt-4 text-sm">
               <Row label="Subtotal" value={formatBRL(order.subtotalCents)} />
               <Row label="Frete" value={order.shippingCents ? formatBRL(order.shippingCents) : "Grátis"} />
+              {order.shippingService && (
+                <Row label="Entrega" value={`${order.shippingService}${order.shippingDays != null ? ` · até ${order.shippingDays} dias úteis` : ""}`} />
+              )}
               <Row label="Total" value={formatBRL(order.totalCents)} strong />
             </dl>
           </Panel>

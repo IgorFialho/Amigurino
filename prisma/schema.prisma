@@ -60,6 +60,8 @@ model Product {
   stock          Int            @default(0)
   madeToOrder    Boolean        @default(false)
   productionDays Int            @default(7)
+  // caixa usada no cálculo do frete: "P" | "M" | "G" (medidas em Configurações)
+  packageSize    String   @default("M")
   status         String         @default("DRAFT")
   featured       Boolean        @default(false)
   materials      String?
@@ -113,6 +115,9 @@ model Order {
   state         String
   notes         String?
   trackingCode  String?
+  // forma de entrega escolhida (ex.: "Correios PAC") e prazo em dias úteis
+  shippingService String?
+  shippingDays    Int?
   stockRestored Boolean     @default(false)
   paidAt        DateTime?
   createdAt     DateTime    @default(now())

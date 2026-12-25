@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSettings, whatsappLink } from "@/lib/settings";
-import { Logo, Wave } from "./brand";
+import { Wave, YarnBall } from "./brand";
 
 export async function SiteFooter() {
   const s = await getSettings();
@@ -13,7 +13,17 @@ export async function SiteFooter() {
       <div className="bg-plum">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pt-10 pb-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] md:gap-12">
           <div className="col-span-2 space-y-4 md:col-span-1">
-            <Logo onDark withTagline className="h-20 md:h-24" />
+            <Link href="/" aria-label={`${s.storeName} — início`} className="group inline-flex h-14 items-center gap-2 md:h-16 md:gap-2.5">
+              {/* novelo da marca ao lado (gira ao passar o mouse) */}
+              <YarnBall
+                className="aspect-square h-[78%] w-auto shrink-0 transition-transform duration-500 group-hover:rotate-[200deg]"
+                stroke="var(--color-cream)"
+              />
+              {/* logo do rodapé (arte própria, só aqui). As faíscas ficam acima das letras:
+                  sobe um pouco para o centro das letras alinhar com o novelo. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-rodape.svg" alt={s.storeName} width={334} height={92} className="h-full w-auto -translate-y-[12%]" loading="lazy" />
+            </Link>
             <p className="max-w-sm text-lilac-100/80">{s.tagline}</p>
           </div>
           <div>

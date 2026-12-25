@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { placeOrder, type CheckoutState } from "@/actions/checkout";
 import { FormMessage, SubmitButton } from "./submit-button";
+import { ShippingPicker } from "./checkout-shipping";
 
 type Defaults = {
   customerName: string;
@@ -150,6 +151,7 @@ export function CheckoutForm({ defaults, email, demo }: { defaults: Defaults; em
               maxLength={2}
             />
           </label>
+          <ShippingPicker cep={addr.cep} />
           <label className="field sm:col-span-6">
             <span className="label">
               Recadinho <span className="font-normal text-plum-soft">(opcional — é presente? quer um cartão?)</span>

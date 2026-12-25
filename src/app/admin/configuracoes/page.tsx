@@ -2,6 +2,7 @@ import { getSettings } from "@/lib/settings";
 import { paymentsMode } from "@/lib/payments";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { SettingsForm } from "@/components/admin/settings-form";
+import { melhorEnvioStatus } from "@/lib/shipping";
 
 export const metadata = { title: "Configurações" };
 
@@ -12,7 +13,7 @@ export default async function AdminSettingsPage() {
     <>
       <PageHeader title="Configurações" subtitle="Textos da loja, contatos e frete." />
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-        <SettingsForm settings={settings} />
+        <SettingsForm settings={settings} melhorEnvio={melhorEnvioStatus(settings)} />
         <Panel title="Pagamentos" className="h-fit">
           {mode === "MERCADOPAGO" ? (
             <p className="text-sm">

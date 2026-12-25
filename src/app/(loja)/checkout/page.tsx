@@ -7,7 +7,7 @@ import { formatBRL } from "@/lib/format";
 import { paymentsMode } from "@/lib/payments";
 import { CheckoutForm } from "@/components/checkout-form";
 import { ProductImage } from "@/components/product-image";
-import { Summary } from "@/components/order-summary";
+import { LiveSummary, LiveTotal, ShippingProvider } from "@/components/checkout-shipping";
 
 export const metadata = { title: "Finalizar compra" };
 export const dynamic = "force-dynamic";
@@ -36,6 +36,7 @@ export default async function CheckoutPage() {
   };
 
   return (
+    <ShippingProvider subtotal={cart.subtotalCents}>
     <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:pt-12">
       <Link href="/carrinho" className="text-sm font-bold text-plum-soft hover:text-plum">
         ← Voltar para a sacola
@@ -50,7 +51,9 @@ export default async function CheckoutPage() {
             <span className="text-plum-soft underline decoration-dotted underline-offset-4 group-open:hidden">ver resumo</span>
             <span className="hidden text-plum-soft underline decoration-dotted underline-offset-4 group-open:inline">esconder</span>
           </span>
-          <span className="text-lg font-black">{formatBRL(cart.totalCents)}</span>
+          <span className="text-lg font-black">
+            <LiveTotal />
+          </span>
         </summary>
         <div className="border-t-2 border-dashed border-plum/15 px-4 pb-4">
           <ul className="mt-3 space-y-3">
@@ -64,7 +67,7 @@ export default async function CheckoutPage() {
               </li>
             ))}
           </ul>
-          <Summary subtotal={cart.subtotalCents} shipping={cart.shippingCents} total={cart.totalCents} />
+          <LiveSummary />
         </div>
       </details>
 
@@ -87,7 +90,7 @@ export default async function CheckoutPage() {
                 </li>
               ))}
             </ul>
-            <Summary subtotal={cart.subtotalCents} shipping={cart.shippingCents} total={cart.totalCents} />
+            <LiveSummary />
             {cart.maxProductionDays > 0 && (
               <p className="mt-4 text-sm text-plum-soft">
                 Itens sob encomenda: envio em até <strong>{cart.maxProductionDays} dias úteis</strong> após o pagamento.
@@ -97,5 +100,6 @@ export default async function CheckoutPage() {
         </aside>
       </div>
     </div>
+    </ShippingProvider>
   );
 }

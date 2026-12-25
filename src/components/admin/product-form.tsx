@@ -19,6 +19,7 @@ type Product = {
   stock: number;
   madeToOrder: boolean;
   productionDays: number;
+  packageSize?: string;
   status: string;
   featured: boolean;
   materials: string | null;
@@ -357,6 +358,24 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
                 <input type="hidden" name="productionDays" value={product?.productionDays ?? 0} />
               </label>
             )}
+          </div>
+        </section>
+
+        <section className="rounded-3xl border-2 border-plum/10 bg-white p-6">
+          <h2 className="mb-1 font-display text-xl font-semibold">Frete</h2>
+          <p className="mb-4 text-sm text-plum-soft">A caixa define o tamanho e o peso usados no cálculo do frete. As medidas de cada caixa ficam em Configurações.</p>
+          <div className="field">
+            <span className="label">Caixa do frete</span>
+            <Select
+              name="packageSize"
+              ariaLabel="Caixa do frete"
+              defaultValue={product?.packageSize ?? "M"}
+              options={[
+                { value: "P", label: "P · pequena", hint: "Chaveiros e bichinhos pequenos" },
+                { value: "M", label: "M · média", hint: "A maioria dos bichinhos" },
+                { value: "G", label: "G · grande", hint: "Peças grandes ou conjuntos" },
+              ]}
+            />
           </div>
         </section>
 

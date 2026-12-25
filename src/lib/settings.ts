@@ -14,6 +14,13 @@ export const DEFAULT_SETTINGS = {
   contactEmail: "",
   shippingFlatCents: "2490",
   freeShippingMinCents: "25000",
+  // frete calculado (Melhor Envio)
+  originCep: "", // CEP de onde as peças saem
+  // caixas: comprimento x largura x altura (cm) x peso com embalagem (kg)
+  shippingBoxP: "16x12x10x0.3",
+  shippingBoxM: "25x20x15x0.6",
+  shippingBoxG: "35x30x25x1.2",
+  shippingExtraDays: "2", // dias úteis até postar (somados ao prazo da transportadora)
   announcement: "Frete grátis acima de R$ 250 • Encomendas personalizadas pelo WhatsApp",
 };
 
@@ -40,6 +47,23 @@ export const getSettings = cache(() => loadSettings());
 
 export function invalidateSettings() {
   revalidateTag(SETTINGS_TAG);
+}
+
+export type BoxSize = "P" | "M" | "G";
+export const BOX_SIZES: BoxSize[] = ["P", "M", "G"];
+export type Box = { length: number; width: number; height: number; weight: number };
+
+/** "25x20x15x0.6" → caixa; valores inválidos voltam para o padrão. */
+export function parseBox(raw: string, fallback = "25x20x15x0.6"): Box {
+  const parse = (v: string) => v.split(/x/i).map((n) => Number(n.replace(",", ".")));
+  let [length, width, height, weight] = parse(raw);
+  if (![length, width, height, weight].every((n) => Number.isFinite(n) && n > 0)) [length, width, height, weight] = parse(fallback);
+  return { length, width, height, weight };
+}
+
+export function boxFor(size: string, settings: StoreSettings): Box {
+  const key = size === "P" ? "shippingBoxP" : size === "G" ? "shippingBoxG" : "shippingBoxM";
+  return parseBox(settings[key], DEFAULT_SETTINGS[key]);
 }
 
 export function shippingFor(subtotalCents: number, settings: StoreSettings) {

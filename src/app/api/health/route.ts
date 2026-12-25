@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { emailStatus } from "@/lib/email";
+import { melhorEnvioStatus } from "@/lib/shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export async function GET() {
     CLOUDINARY_URL: process.env.CLOUDINARY_URL ? (/^cloudinary:\/\/[^:]+:[^@]+@.+/.test(process.env.CLOUDINARY_URL.trim()) ? "ok" : "inválido (use cloudinary://chave:segredo@nuvem, sem aspas)") : false,
     MERCADOPAGO: !!process.env.MERCADOPAGO_ACCESS_TOKEN,
     BREVO_EMAIL: emailStatus(),
+    MELHORENVIO: melhorEnvioStatus(),
   };
 
   let database: { ok: boolean; produtos?: number; erro?: string } = { ok: false };

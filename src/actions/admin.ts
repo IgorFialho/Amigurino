@@ -66,6 +66,7 @@ const productSchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   size: z.string().trim().max(120).optional(),
   materials: z.string().trim().max(200).optional(),
+  packageSize: z.enum(["P", "M", "G"]).catch("M"),
 });
 
 export async function saveProduct(_prev: AdminState, formData: FormData): Promise<AdminState> {
@@ -82,6 +83,7 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
     status: formData.get("status"),
     size: formData.get("size") || undefined,
     materials: formData.get("materials") || undefined,
+    packageSize: formData.get("packageSize") || "M",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const data = parsed.data;
@@ -132,6 +134,7 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
     featured,
     size: data.size || null,
     materials: data.materials || null,
+    packageSize: data.packageSize,
   };
 
   let productId = id;
@@ -293,6 +296,22 @@ export async function saveSettings(_prev: AdminState, formData: FormData): Promi
       value = String(cents);
     }
     if (key === "whatsapp") value = value.replace(/\D/g, "");
+    if (key === "originCep") {
+      value = value.replace(/\D/g, "");
+      if (value && value.length !== 8) return { error: "O CEP de origem precisa ter 8 números." };
+    }
+    if (key === "shippingExtraDays") {
+      const n = Number(value || 0);
+      if (!Number.isInteger(n) || n < 0 || n > 60) return { error: "Dias para postar: use um número inteiro entre 0 e 60." };
+      value = String(n);
+    }
+    if (key === "shippingBoxP" || key === "shippingBoxM" || key === "shippingBoxG") {
+      const nums = value.split(/x/i).map((n) => Number(n.replace(",", ".")));
+      if (nums.length !== 4 || !nums.every((n) => Number.isFinite(n) && n > 0))
+        return { error: `Preencha as medidas e o peso da caixa ${key.slice(-1)} (números maiores que zero).` };
+      if (nums[3] > 30) return { error: `O peso da caixa ${key.slice(-1)} está em kg — confira (ex.: 0,6).` };
+      value = nums.join("x");
+    }
     entries.push([key, value]);
   }
   await db.$transaction(

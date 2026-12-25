@@ -63,6 +63,7 @@ Loja virtual de amigurumis feitos à mão, com painel administrativo completo.
    | `CLOUDINARY_URL` | `cloudinary://<chave>:<segredo>@<nuvem>` (Cloudinary → Settings → API Keys) |
    | `BREVO_API_KEY` | opcional — chave da API do Brevo (`xkeysib-…`), para o e-mail de "Esqueci minha senha" |
    | `EMAIL_FROM` | opcional — remetente confirmado no Brevo, ex.: `"Amigurino" <loja@gmail.com>` |
+   | `MELHORENVIO_TOKEN` | opcional — token do Melhor Envio para calcular o frete pelo CEP (sem ele, vale o frete fixo) |
 3. Faça um novo deploy (**Deployments → Redeploy**) para aplicar as variáveis.
 
 O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `us-east-2`, para as consultas ao banco serem rápidas.
@@ -78,3 +79,8 @@ O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `u
   para criar uma nova senha (vale 1 hora, uso único; no máximo 1 pedido por minuto e 5 por hora por conta).
   No Brevo, o bloqueio de IPs precisa ficar desativado para chaves API, porque a Vercel muda de IP.
   Para testar localmente sem enviar nada, use `EMAIL_DEV_LOG=1`: o e-mail aparece no terminal.
+- **Frete**: com `MELHORENVIO_TOKEN` e o CEP de origem (Painel → Configurações → Frete), o checkout mostra as opções
+  de entrega (Correios, Jadlog, Loggi…) com preço e prazo para o CEP da cliente, e o carrinho ganha "Calcular frete".
+  Cada produto escolhe uma caixa (P/M/G); as medidas e o peso das caixas ficam nas configurações. O frete grátis
+  (acima do valor configurado) zera a opção mais barata. O valor é sempre recalculado no servidor ao fechar o pedido.
+  Sem token, ou se o Melhor Envio não responder, vale o frete fixo.

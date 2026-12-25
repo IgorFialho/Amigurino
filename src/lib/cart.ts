@@ -57,6 +57,7 @@ export type CartLine = {
   quantity: number;
   madeToOrder: boolean;
   productionDays: number;
+  packageSize: string; // caixa do frete: P | M | G
   available: number; // estoque disponível (Infinity para sob encomenda)
   problem: string | null;
 };
@@ -91,6 +92,7 @@ export async function getCartDetails() {
       quantity: entry.q,
       madeToOrder: p.madeToOrder,
       productionDays: p.productionDays,
+      packageSize: p.packageSize,
       available,
       problem,
     });

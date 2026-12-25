@@ -10,6 +10,7 @@ import { generateOrderCode, markOrderPaid } from "@/lib/orders";
 import { createMercadoPagoPreference, paymentsMode } from "@/lib/payments";
 import { onlyDigits } from "@/lib/format";
 import { invalidateCatalog } from "@/lib/catalog";
+import { optionLabel, quoteShipping } from "@/lib/shipping";
 
 export type CheckoutState = { error?: string } | null;
 
@@ -40,6 +41,12 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   if (cart.lines.length === 0) return { error: "Seu carrinho está vazio." };
   if (cart.hasProblems) return { error: "Alguns itens do carrinho mudaram. Revise o carrinho antes de continuar." };
 
+  // o valor do frete nunca vem do navegador: cota de novo e confere a opção escolhida
+  const quote = await quoteShipping(a.cep, cart.lines, cart.subtotalCents);
+  const chosen = String(formData.get("shippingOption") ?? "");
+  const shipping = quote.options.find((o) => o.id === chosen) ?? (quote.source === "flat" ? quote.options[0] : undefined);
+  if (!shipping) return { error: "Escolha a forma de entrega (os valores do frete podem ter mudado — confira as opções)." };
+
   const mode = paymentsMode();
   let order;
   try {
@@ -59,8 +66,10 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
           userId: user.id,
           paymentMethod: mode,
           subtotalCents: cart.subtotalCents,
-          shippingCents: cart.shippingCents,
-          totalCents: cart.totalCents,
+          shippingCents: shipping.priceCents,
+          totalCents: cart.subtotalCents + shipping.priceCents,
+          shippingService: optionLabel(shipping),
+          shippingDays: shipping.days,
           customerName: a.customerName,
           customerEmail: user.email,
           customerPhone: a.customerPhone,

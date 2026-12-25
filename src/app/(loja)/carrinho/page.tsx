@@ -5,6 +5,7 @@ import { updateCartItem } from "@/actions/cart";
 import { ProductImage } from "@/components/product-image";
 import { YarnBall } from "@/components/brand";
 import { Summary } from "@/components/order-summary";
+import { ShippingEstimator } from "@/components/checkout-shipping";
 import { Select } from "@/components/ui/select";
 
 export const metadata = { title: "Sacola" };
@@ -81,11 +82,8 @@ export default async function CartPage() {
         <aside className="lg:sticky lg:top-28 lg:self-start">
           <div className="card p-6 shadow-pop-lg">
             <h2 className="font-display text-2xl font-semibold">Resumo</h2>
-            <Summary
-              subtotal={cart.subtotalCents}
-              shipping={cart.shippingCents}
-              total={cart.totalCents}
-            />
+            <Summary subtotal={cart.subtotalCents} shipping={null} total={cart.subtotalCents} shippingHint="calcule abaixo" />
+            <ShippingEstimator />
             {cart.missingForFreeShipping > 0 && (
               <div className="mt-4 rounded-2xl bg-mint-100 p-3 text-sm">
                 Faltam <strong>{formatBRL(cart.missingForFreeShipping)}</strong> para o frete grátis!

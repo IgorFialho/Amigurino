@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // pasta de build alternativa (só para testes locais em paralelo ao "npm run dev")
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   images: {
     // Serve as fotos em AVIF/WebP, bem mais leves que PNG/JPG
     formats: ["image/avif", "image/webp"],

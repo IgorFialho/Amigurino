@@ -68,6 +68,22 @@ function woolPath(cx: number, cy: number, r: number, bumps: number) {
   return d + ` L${cx + r} ${cy + 40} Z`;
 }
 
+/** pompom: círculo inteiro com a borda em ondinhas de nuvem */
+function cloudPath(cx: number, cy: number, r: number, bumps: number) {
+  const pt = (i: number) => {
+    const a = (Math.PI * 2 * i) / bumps - Math.PI / 2;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const br = (r * Math.sin(Math.PI / bumps) * 1.05).toFixed(1);
+  const [x0, y0] = pt(0);
+  let d = `M${x0.toFixed(1)} ${y0.toFixed(1)}`;
+  for (let i = 1; i <= bumps; i++) {
+    const [x, y] = pt(i);
+    d += ` A${br} ${br} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d + " Z";
+}
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const f = (n: number) => n.toFixed(2);
 
@@ -450,8 +466,10 @@ export function AuthCharacters({ className = "" }: { className?: string }) {
         </g>
         {/* rabinho de pompom (aparece quando vira de costas) */}
         <g data-a="bunny-tail" style={{ opacity: 0 }}>
-          <circle cx="150" cy="186" r="18" fill="#fbf6ff" {...stroke} />
-          <circle cx="150" cy="186" r="18" fill="bobbles" />
+          <path d={cloudPath(150, 186, 17, 8)} fill="#ffffff" />
+          <path d={cloudPath(150, 186, 17, 8)} fill={`url(#${uid}bobbles)`} />
+          <path d={cloudPath(150, 186, 17, 8)} fill="none" {...stroke} strokeWidth={3.5} />
+          <circle cx="145" cy="181" r="4" fill="#fff" />
         </g>
         <g data-a="bunny-face">
           <g data-a="bunny-eye-l">

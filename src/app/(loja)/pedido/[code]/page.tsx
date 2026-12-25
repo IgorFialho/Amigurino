@@ -162,6 +162,12 @@ export default async function OrderPage({
             <br />
             CEP {order.cep.replace(/(\d{5})(\d{3})/, "$1-$2")}
           </address>
+          {order.shippingService && (
+            <p className="mt-4 rounded-2xl bg-lilac-100 p-3 text-sm">
+              <strong>{order.shippingService}</strong>
+              {order.shippingDays != null && <> · chega em até {order.shippingDays} dias úteis depois do envio</>}
+            </p>
+          )}
           {order.notes && (
             <p className="mt-4 rounded-2xl bg-paper p-3 text-sm">
               <strong>Recadinho:</strong> {order.notes}
