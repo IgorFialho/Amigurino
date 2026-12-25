@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { login, register, requestPasswordReset, resetPassword, type FormState } from "@/actions/auth";
 import { FormMessage, SubmitButton } from "./submit-button";
 import { signalAuth } from "./auth-characters";
@@ -83,10 +83,19 @@ export function LoginForm({ next }: { next?: string }) {
 }
 
 export function RegisterForm({ next }: { next?: string }) {
-  const [state, action] = useActionState<FormState, FormData>(register, null);
+  const [state, action, pending] = useActionState<FormState, FormData>(register, null);
+  const [, startTransition] = useTransition();
   useAuthSignals(state);
   return (
-    <form action={action} className="space-y-4">
+    // onSubmit (em vez de action): se o servidor recusar, os campos continuam preenchidos
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       <input type="hidden" name="next" value={next ?? ""} />
       <label className="field">
         <span className="label">Nome</span>
@@ -108,7 +117,7 @@ export function RegisterForm({ next }: { next?: string }) {
         <span className="hint">Mínimo de 8 caracteres.</span>
       </div>
       <FormMessage state={state} />
-      <SubmitButton className="btn btn-dark w-full" pendingText="Criando conta…">
+      <SubmitButton className="btn btn-dark w-full" pendingText="Criando conta…" pending={pending}>
         Criar minha conta
       </SubmitButton>
     </form>

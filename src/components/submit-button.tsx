@@ -9,9 +9,12 @@ export function SubmitButton({
   className = "btn btn-primary",
   confirm,
   disabled,
+  pending: pendingProp,
   ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { pendingText?: string; confirm?: string }) {
-  const { pending } = useFormStatus();
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { pendingText?: string; confirm?: string; pending?: boolean }) {
+  // formulários que enviam por onSubmit (sem limpar os campos) informam o "enviando" por aqui
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
   return (
     <button
       // Com confirmação, o botão NÃO é de envio: assim, se for tocado antes de a página

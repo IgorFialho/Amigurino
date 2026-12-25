@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { discardUpload, getUploadSignature, saveProduct, type AdminState } from "@/actions/admin";
 import { MAX_FEATURED, centsToInput } from "@/lib/format";
 import { videoPoster, type MediaKind } from "@/lib/media";
@@ -94,7 +94,8 @@ async function shrinkImage(file: File): Promise<File> {
 type Boxes = Record<"P" | "M" | "G", { length: number; width: number; height: number; weight: number }>;
 
 export function ProductForm({ categories, product, boxes }: { categories: Category[]; product?: Product; boxes: Boxes }) {
-  const [state, action] = useActionState<AdminState, FormData>(saveProduct, null);
+  const [state, action, saving] = useActionState<AdminState, FormData>(saveProduct, null);
+  const [, startSaving] = useTransition();
   const [name, setName] = useState(product?.name ?? "");
   const [madeToOrder, setMadeToOrder] = useState(product?.madeToOrder ?? false);
   const [images, setImages] = useState(product?.images ?? []);
@@ -164,11 +165,16 @@ export function ProductForm({ categories, product, boxes }: { categories: Catego
     return copy;
   }
 
-  function handleSubmit(formData: FormData) {
+  // Envia por onSubmit (e não pela prop `action` do <form>): assim o React NÃO limpa os campos
+  // quando o servidor devolve um erro — antes a descrição/preço sumiam e a próxima tentativa
+  // reclamava de "descrição vazia".
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     const done = newImages.filter((n) => n.status === "done");
     formData.set("newMedia", JSON.stringify(done.map((n) => ({ url: n.url, publicId: n.publicId, kind: n.kind }))));
     formData.set("imageOrder", JSON.stringify(images.map((i) => i.id)));
-    return action(formData);
+    startSaving(() => action(formData));
   }
 
   const totalImages = images.length + newImages.length;
@@ -177,7 +183,7 @@ export function ProductForm({ categories, product, boxes }: { categories: Catego
     images.find((i) => i.kind !== "VIDEO")?.id ?? newImages.find((n) => n.kind === "IMAGE" && n.status !== "error")?.key;
 
   return (
-    <form ref={formRef} action={handleSubmit} className="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-[1fr_360px]">
       {product && <input type="hidden" name="id" value={product.id} />}
 
       <div className="space-y-6">
@@ -289,6 +295,8 @@ export function ProductForm({ categories, product, boxes }: { categories: Catego
             Fotos até 10 MB e vídeos até 100 MB. Tudo é otimizado automaticamente.
           </p>
         </section>
+
+        <ShippingMeasures product={product} boxes={boxes} />
       </div>
 
       <div className="space-y-6">
@@ -367,10 +375,8 @@ export function ProductForm({ categories, product, boxes }: { categories: Catego
           </div>
         </section>
 
-        <ShippingMeasures product={product} boxes={boxes} />
-
         <FormMessage state={state} />
-        <SubmitButton className="btn btn-dark w-full text-lg" pendingText="Salvando…" disabled={uploading}>
+        <SubmitButton className="btn btn-dark w-full text-lg" pendingText="Salvando…" pending={saving} disabled={uploading}>
           {uploading ? "Aguarde o envio dos arquivos…" : product ? "Salvar alterações" : "Criar produto"}
         </SubmitButton>
       </div>
@@ -499,9 +505,26 @@ function Toggle({
 
 const brNum = (n: number, digits = 2) => n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
 
+/** Caixinha desenhada com as letras C, L e A — mostra qual medida é qual. */
+function BoxDiagram() {
+  return (
+    <svg viewBox="0 0 92 70" className="h-14 w-auto shrink-0" aria-hidden="true">
+      <path d="M14 26 L46 12 L78 26 L46 40 Z" fill="var(--color-butter-100)" stroke="var(--color-plum)" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M14 26 L46 40 L46 64 L14 50 Z" fill="var(--color-butter-200)" stroke="var(--color-plum)" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M78 26 L46 40 L46 64 L78 50 Z" fill="var(--color-butter-300)" stroke="var(--color-plum)" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M30 19 L62 33" stroke="var(--color-plum)" strokeOpacity=".35" strokeWidth="2" strokeDasharray="3 3" />
+      <g fontFamily="var(--font-sans), sans-serif" fontWeight="900" fontSize="11" fill="var(--color-plum)">
+        <text x="24" y="65" textAnchor="middle">C</text>
+        <text x="69" y="65" textAnchor="middle">L</text>
+        <text x="86" y="42" textAnchor="middle">A</text>
+      </g>
+    </svg>
+  );
+}
+
 /**
  * Peso e medidas da peça JÁ EMBALADA — base do cálculo do frete.
- * Atalhos P/M/G preenchem com as caixas padrão das Configurações.
+ * Cartões P/M/G preenchem com as caixas padrão das Configurações.
  * Mostra o "peso cobrado": as transportadoras cobram pelo maior entre o peso real e o peso cúbico.
  */
 function ShippingMeasures({ product, boxes }: { product?: Product; boxes: Boxes }) {
@@ -518,71 +541,135 @@ function ShippingMeasures({ product, boxes }: { product?: Product; boxes: Boxes 
   const realKg = g / 1000;
   const cubicKg = (l * w * h) / 6000;
   const chargedKg = Math.max(realKg, cubicKg);
+  const set = (key: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setV((o) => ({ ...o, [key]: e.target.value.replace(/[^\d.,]/g, "") }));
 
-  const applyBox = (size: "P" | "M" | "G") => {
+  const boxValues = (size: "P" | "M" | "G") => {
     const b = boxes[size];
-    setV({ weightGrams: String(Math.round(b.weight * 1000)), lengthCm: init(b.length), widthCm: init(b.width), heightCm: init(b.height) });
+    return { weightGrams: String(Math.round(b.weight * 1000)), lengthCm: init(b.length), widthCm: init(b.width), heightCm: init(b.height) };
   };
+  const activeBox = (["P", "M", "G"] as const).find((size) => {
+    const b = boxValues(size);
+    return b.weightGrams === v.weightGrams && b.lengthCm === v.lengthCm && b.widthCm === v.widthCm && b.heightCm === v.heightCm;
+  });
 
-  const field = (key: keyof typeof v, label: string, unit: string, placeholder: string) => (
-    <label className="field">
-      <span className="label">{label}</span>
-      <span className="relative block">
-        <input
-          className="input pr-11 tabular-nums"
-          name={key}
-          inputMode="decimal"
-          value={v[key]}
-          onChange={(e) => setV((o) => ({ ...o, [key]: e.target.value.replace(/[^\d.,]/g, "") }))}
-          placeholder={placeholder}
-        />
-        <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-bold text-plum-soft">{unit}</span>
+  const dim = (key: "lengthCm" | "widthCm" | "heightCm", letter: string, label: string, placeholder: string) => (
+    <label className="block min-w-0">
+      <span className="sr-only">{label} em centímetros</span>
+      <input
+        className="input px-2 text-center tabular-nums"
+        name={key}
+        inputMode="decimal"
+        value={v[key]}
+        onChange={set(key)}
+        placeholder={placeholder}
+        aria-label={`${label} (cm)`}
+      />
+      <span className="mt-1 block text-center text-[0.7rem] font-bold text-plum-soft">
+        <span className="text-plum">{letter}</span> · {label}
       </span>
     </label>
   );
 
   return (
     <section className="rounded-3xl border-2 border-plum/10 bg-white p-6">
-      <h2 className="mb-1 font-display text-xl font-semibold">Frete</h2>
-      <p className="mb-4 text-sm text-plum-soft">
-        Peso e medidas da peça <strong>já embalada</strong> (caixa montada, com papel de seda etc.). São usados para calcular o frete e{" "}
-        <strong>obrigatórios para publicar</strong>.
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <h2 className="font-display text-xl font-semibold">Frete</h2>
+        <span className="chip bg-butter-100 text-butter-700">obrigatório para publicar</span>
+      </div>
+      <p className="mb-5 text-sm text-plum-soft">
+        Peso e medidas da peça <strong className="text-plum">já embalada</strong>, como ela vai para o correio.
       </p>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold">Preencher com uma caixa padrão:</span>
-        {(["P", "M", "G"] as const).map((size) => (
-          <button
-            key={size}
-            type="button"
-            onClick={() => applyBox(size)}
-            className="rounded-full border-2 border-plum/15 bg-white px-3 py-1 text-xs font-bold transition-colors hover:border-plum/40"
-            title={`${brNum(boxes[size].length)} × ${brNum(boxes[size].width)} × ${brNum(boxes[size].height)} cm · ${brNum(boxes[size].weight * 1000, 0)} g`}
-          >
-            Caixa {size}
-          </button>
-        ))}
+      <div className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-start [&>*]:min-w-0">
+      <div>
+
+      {/* caixas padrão */}
+      <p className="label mb-2">Usar uma caixa padrão</p>
+      <div className="mb-5 grid grid-cols-3 gap-2">
+        {(["P", "M", "G"] as const).map((size) => {
+          const b = boxes[size];
+          const on = activeBox === size;
+          return (
+            <button
+              key={size}
+              type="button"
+              onClick={() => setV(boxValues(size))}
+              aria-pressed={on}
+              className={`rounded-2xl border-2 px-2 py-2.5 text-center transition-colors ${
+                on ? "border-plum bg-lilac-100" : "border-plum/15 bg-white hover:border-plum/40"
+              }`}
+            >
+              <span className="block font-display text-xl leading-none font-semibold">{size}</span>
+              <span className="mt-1 block text-[0.68rem] leading-tight text-plum-soft tabular-nums">
+                {brNum(b.length)}×{brNum(b.width)}×{brNum(b.height)}
+                <br />
+                {brNum(b.weight * 1000, 0)} g
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {field("weightGrams", "Peso", "g", "350")}
-        {field("lengthCm", "Comprimento", "cm", "25")}
-        {field("widthCm", "Largura", "cm", "20")}
-        {field("heightCm", "Altura", "cm", "15")}
+      {/* peso */}
+      <label className="field mb-4">
+        <span className="label">Peso com embalagem</span>
+        <span className="relative block">
+          <input className="input pr-12 tabular-nums" name="weightGrams" inputMode="numeric" value={v.weightGrams} onChange={set("weightGrams")} placeholder="350" />
+          <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-bold text-plum-soft">g</span>
+        </span>
+      </label>
+
+      {/* medidas */}
+      <div className="field">
+        <span className="label">Medidas da caixa (cm)</span>
+        <div className="flex items-start gap-3">
+          <BoxDiagram />
+          <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
+            {dim("lengthCm", "C", "comp.", "25")}
+            {dim("widthCm", "L", "larg.", "20")}
+            {dim("heightCm", "A", "alt.", "15")}
+          </div>
+        </div>
       </div>
 
+      </div>
+
+      {/* resultado */}
       {complete ? (
-        <div className="mt-4 rounded-2xl bg-paper/70 p-4 text-sm">
-          A transportadora cobra pelo maior entre o <strong>peso real ({brNum(realKg)} kg)</strong> e o{" "}
-          <strong>peso cúbico ({brNum(cubicKg)} kg)</strong>, que vem do tamanho da caixa:{" "}
-          <span className="font-black">cobrado como {brNum(chargedKg)} kg</span>.
+        <div className="rounded-2xl border-2 border-plum/10 bg-paper/60 p-4 md:p-5">
+          <p className="text-xs font-bold tracking-wide text-plum-soft uppercase">Peso cobrado no frete</p>
+          <p className="font-display text-3xl font-semibold tabular-nums">{brNum(chargedKg)} kg</p>
+          <div className="mt-3 space-y-2 text-sm">
+            {[
+              { label: "Peso real", kg: realKg, on: realKg >= cubicKg },
+              { label: "Peso cúbico (tamanho)", kg: cubicKg, on: cubicKg > realKg },
+            ].map((row) => (
+              <div key={row.label}>
+                <div className="flex justify-between gap-2">
+                  <span className={row.on ? "font-bold" : "text-plum-soft"}>{row.label}</span>
+                  <span className={`tabular-nums ${row.on ? "font-bold" : "text-plum-soft"}`}>{brNum(row.kg)} kg</span>
+                </div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-white">
+                  <div className={`h-full rounded-full ${row.on ? "bg-lilac-500" : "bg-plum/15"}`} style={{ width: `${Math.max(4, (row.kg / chargedKg) * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
           {cubicKg > realKg * 1.5 && (
-            <span className="mt-1 block text-plum-soft">💡 A caixa pesa mais que a peça no preço do frete — uma caixa um pouco menor deixa o envio mais barato.</span>
+            <p className="mt-3 text-sm text-plum-soft">💡 O tamanho da caixa pesa mais que a peça — uma caixa menor deixa o frete mais barato.</p>
           )}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-plum-soft">Sem as medidas, o frete usa a caixa M das Configurações e o produto não pode ser publicado.</p>
+        <div className="grid min-h-40 place-items-center rounded-2xl border-2 border-dashed border-plum/15 p-5 text-center text-sm text-plum-soft">
+          <div>
+            <BoxDiagram />
+            <p className="mt-3">Preencha o peso e as medidas para ver o <strong className="text-plum">peso cobrado no frete</strong>.</p>
+            <p className="mt-1 text-xs">Enquanto isso, o frete usa a caixa M e o produto não pode ser publicado.</p>
+          </div>
+        </div>
       )}
+      </div>
     </section>
   );
 }
