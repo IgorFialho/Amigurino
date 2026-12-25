@@ -60,7 +60,12 @@ model Product {
   stock          Int            @default(0)
   madeToOrder    Boolean        @default(false)
   productionDays Int            @default(7)
-  // caixa usada no cálculo do frete: "P" | "M" | "G" (medidas em Configurações)
+  // frete: peso e medidas da peça JÁ EMBALADA (obrigatórios para publicar)
+  weightGrams    Int?
+  lengthCm       Float?
+  widthCm        Float?
+  heightCm       Float?
+  // caixa padrão (P/M/G das Configurações) usada só enquanto o produto não tem medidas próprias
   packageSize    String   @default("M")
   status         String         @default("DRAFT")
   featured       Boolean        @default(false)

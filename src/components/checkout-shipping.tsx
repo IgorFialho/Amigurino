@@ -62,6 +62,21 @@ export function LiveTotal() {
   return <>{formatBRL(subtotal + (selected?.priceCents ?? 0))}</>;
 }
 
+/** Etiqueta da faixa de envio (barato / médio / caro). */
+const TIER_TONE: Record<string, string> = {
+  Econômico: "bg-mint-100 text-mint-800",
+  Padrão: "bg-sky-100 text-sky-800",
+  Expresso: "bg-pink-100 text-pink-700",
+  Premium: "bg-lilac-200 text-lilac-700",
+};
+function TierChip({ tier }: { tier: string }) {
+  return (
+    <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[0.7rem] font-black tracking-wide uppercase ${TIER_TONE[tier] ?? "bg-paper text-plum-soft"}`}>
+      {tier}
+    </span>
+  );
+}
+
 const days = (d: number | null) => (d == null ? null : `${d} ${d === 1 ? "dia útil" : "dias úteis"}`);
 
 /** Lista de opções de entrega (rádio) — dentro do formulário do checkout. */
@@ -103,6 +118,7 @@ export function ShippingPicker({ cep }: { cep: string }) {
                   {on && <span className="size-2 rounded-full bg-cream" />}
                 </span>
                 <span className="min-w-0 flex-1">
+                  {o.tier && <TierChip tier={o.tier} />}
                   <span className="block font-bold">
                     {o.company && <span className="text-plum-soft">{o.company} · </span>}
                     {o.name}
@@ -164,10 +180,11 @@ export function ShippingEstimator() {
       {result && !result.error && (
         <ul className="mt-3 space-y-1.5 text-sm" aria-live="polite">
           {result.options.map((o) => (
-            <li key={o.id} className="flex items-baseline justify-between gap-3">
-              <span>
-                <strong>{[o.company, o.name].filter(Boolean).join(" ")}</strong>
-                {days(o.days) && <span className="text-plum-soft"> · até {days(o.days)}</span>}
+            <li key={o.id} className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                {o.tier && <TierChip tier={o.tier} />}
+                <strong className="block">{[o.company, o.name].filter(Boolean).join(" ")}</strong>
+                {days(o.days) && <span className="text-plum-soft">até {days(o.days)}</span>}
               </span>
               <span className="font-black tabular-nums">{o.free ? <span className="text-mint-600">Grátis</span> : formatBRL(o.priceCents)}</span>
             </li>

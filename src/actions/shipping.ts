@@ -11,5 +11,7 @@ export async function getShippingOptions(cep: string): Promise<ShippingResult> {
   if (digits.length !== 8) return { options: [], source: "flat", error: "Digite um CEP com 8 números." };
   const cart = await getCartDetails();
   if (cart.lines.length === 0) return { options: [], source: "flat", error: "Sua sacola está vazia." };
-  return quoteShipping(digits, cart.lines, cart.subtotalCents);
+  const quote = await quoteShipping(digits, cart.lines, cart.subtotalCents);
+  if (quote.invalidCep) return { ...quote, error: "Não encontramos esse CEP. Confira os números." };
+  return quote;
 }

@@ -15,10 +15,62 @@ export type ShippingOption = {
   originalCents: number; // preço antes do frete grátis
   days: number | null; // dias úteis (transporte + postagem)
   free: boolean;
+  tier?: string; // etiqueta da faixa: "Econômico" | "Padrão" | "Expresso" / "Premium"
 };
-export type ShippingQuote = { options: ShippingOption[]; source: "melhorenvio" | "flat"; notice?: string };
+export type ShippingQuote = { options: ShippingOption[]; source: "melhorenvio" | "flat"; notice?: string; invalidCep?: boolean };
 
-const MAX_OPTIONS = 5;
+/**
+ * Três faixas de envio (barato, médio e caro), escolhidas para fazer sentido para a cliente:
+ *  · Econômico — a mais barata;
+ *  · Expresso  — a mais rápida (empate: a mais barata entre elas), que costuma ser a mais cara;
+ *  · Padrão    — no meio: a mais barata que chega ANTES da econômica e custa menos que a expressa.
+ * Se a mais barata já é a mais rápida, a terceira é a mais rápida entre as outras e o meio é o do meio em preço.
+ * `sorted` vem ordenada por preço (empate: mais rápida primeiro).
+ */
+function pickTiers(sorted: ShippingOption[]): ShippingOption[] {
+  if (sorted.length <= 1) return sorted.map((o) => ({ ...o, tier: "Econômico" }));
+  const d = (o: ShippingOption) => o.days ?? 99;
+  const cheap = sorted[0];
+  const rest = sorted.slice(1);
+
+  const minDays = Math.min(...rest.map(d));
+  let top: ShippingOption;
+  let topTier: string;
+  if (minDays < d(cheap)) {
+    top = rest.filter((o) => d(o) === minDays)[0]; // a mais barata entre as mais rápidas
+    topTier = "Expresso";
+  } else {
+    // a mais barata já é a mais rápida: a terceira é a mais rápida entre as outras (empate: a mais barata)
+    top = rest.filter((o) => d(o) === minDays)[0];
+    topTier = d(top) <= d(cheap) ? "Expresso" : "Premium";
+  }
+
+  const others = rest.filter((o) => o !== top);
+  const between = others.filter((o) => o.priceCents <= top.priceCents);
+  const mid =
+    between.find((o) => d(o) < d(cheap) && d(o) >= d(top)) ?? // mais rápida que a econômica
+    between[Math.floor((between.length - 1) / 2)] ?? // senão, a do meio em preço
+    others[Math.floor((others.length - 1) / 2)]; // (sempre três opções quando houver)
+
+  const picks: ShippingOption[] = [{ ...cheap, tier: "Econômico" }];
+  if (mid) picks.push({ ...mid, tier: "Padrão" });
+  picks.push({ ...top, tier: topTier });
+  return picks.sort((a, b) => a.priceCents - b.priceCents); // na tela, do mais barato ao mais caro
+}
+
+type PackageInput = Pick<CartLine, "packageSize" | "weightGrams" | "lengthCm" | "widthCm" | "heightCm">;
+
+/** O produto tem peso e medidas próprios? */
+export function hasMeasures(p: Pick<PackageInput, "weightGrams" | "lengthCm" | "widthCm" | "heightCm">) {
+  return [p.weightGrams, p.lengthCm, p.widthCm, p.heightCm].every((n) => n != null && n > 0);
+}
+
+/** Pacote enviado à cotação: medidas do produto ou, se faltarem, a caixa padrão dele. */
+export function packageOf(l: PackageInput, settings: StoreSettings) {
+  if (hasMeasures(l)) return { length: l.lengthCm!, width: l.widthCm!, height: l.heightCm!, weight: l.weightGrams! / 1000 };
+  return boxFor(l.packageSize, settings);
+}
+
 const CACHE_MS = 10 * 60_000;
 const cache = new Map<string, { at: number; quote: ShippingQuote }>();
 
@@ -61,13 +113,23 @@ export async function quoteShipping(cepTo: string, lines: CartLine[], subtotalCe
   const token = process.env.MELHORENVIO_TOKEN?.trim();
   if (!token || from.length !== 8 || to.length !== 8 || lines.length === 0) return flatQuote(subtotalCents, settings);
 
-  const key = [to, from, subtotalCents, settings.freeShippingMinCents, settings.shippingExtraDays, ...lines.map((l) => `${l.productId}:${l.quantity}:${l.packageSize}`)].join("|");
+  const key = [
+    to,
+    from,
+    subtotalCents,
+    settings.freeShippingMinCents,
+    settings.shippingExtraDays,
+    ...lines.map((l) => {
+      const b = packageOf(l, settings);
+      return `${l.productId}:${l.quantity}:${b.length}x${b.width}x${b.height}x${b.weight}`;
+    }),
+  ].join("|");
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.quote;
 
   try {
     const products = lines.map((l) => {
-      const box = boxFor(l.packageSize, settings);
+      const box = packageOf(l, settings);
       return { id: l.productId, width: box.width, height: box.height, length: box.length, weight: box.weight, insurance_value: l.priceCents / 100, quantity: l.quantity };
     });
     const contact = settings.contactEmail.trim();
@@ -84,11 +146,17 @@ export async function quoteShipping(cepTo: string, lines: CartLine[], subtotalCe
       signal: AbortSignal.timeout(12_000),
       cache: "no-store",
     });
+    if (res.status === 422) {
+      // CEP de destino que não existe: avisa a cliente em vez de cobrar o frete fixo
+      const body = await res.text();
+      if (/postal_code|cep/i.test(body)) return { options: [], source: "melhorenvio", invalidCep: true };
+      throw new Error(`Melhor Envio respondeu 422: ${body.slice(0, 200)}`);
+    }
     if (!res.ok) throw new Error(`Melhor Envio respondeu ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const data = (await res.json()) as MeService[];
 
     const extra = Math.max(0, Number(settings.shippingExtraDays) || 0);
-    let options: ShippingOption[] = data
+    const all: ShippingOption[] = data
       .filter((s) => !s.error && (s.custom_price ?? s.price))
       .map((s) => {
         const cents = Math.round(Number(s.custom_price ?? s.price) * 100);
@@ -96,8 +164,8 @@ export async function quoteShipping(cepTo: string, lines: CartLine[], subtotalCe
         return { id: String(s.id), name: s.name, company: s.company?.name ?? "", priceCents: cents, originalCents: cents, days: days != null ? days + extra : null, free: false };
       })
       .filter((o) => o.priceCents > 0)
-      .sort((a, b) => a.priceCents - b.priceCents)
-      .slice(0, MAX_OPTIONS);
+      .sort((a, b) => a.priceCents - b.priceCents || (a.days ?? 99) - (b.days ?? 99));
+    let options = pickTiers(all);
 
     if (options.length === 0) return flatQuote(subtotalCents, settings, "Não encontramos transportadoras para esse CEP; usamos o frete padrão.");
 

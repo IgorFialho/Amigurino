@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { deleteProduct } from "@/actions/admin";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { ProductForm } from "@/components/admin/product-form";
+import { boxFor, getSettings } from "@/lib/settings";
 import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { getPricingConfig, getSupplies } from "@/lib/pricing-server";
@@ -25,6 +26,8 @@ export default async function EditProductPage({
     db.orderItem.aggregate({ where: { productId: id, order: { status: { not: "CANCELED" } } }, _sum: { quantity: true } }),
   ]);
   if (!product) notFound();
+  const settings = await getSettings();
+  const boxes = { P: boxFor("P", settings), M: boxFor("M", settings), G: boxFor("G", settings) };
 
   // Ficha de custo vinculada (se houver): custo, preço sugerido e lucro com o preço atual da loja
   const sheet = await db.costSheet.findUnique({ where: { productId: id }, include: { items: true } });
@@ -57,7 +60,7 @@ export default async function EditProductPage({
           Produto criado! Você pode continuar editando abaixo.
         </p>
       )}
-      <ProductForm categories={categories} product={product} />
+      <ProductForm categories={categories} product={product} boxes={boxes} />
 
       <Panel title="Custo e lucro" className="mt-8">
         {sheet && costInfo ? (

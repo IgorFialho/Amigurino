@@ -81,6 +81,7 @@ O `vercel.json` coloca as funções em `cle1` (Cleveland), ao lado do Neon em `u
   Para testar localmente sem enviar nada, use `EMAIL_DEV_LOG=1`: o e-mail aparece no terminal.
 - **Frete**: com `MELHORENVIO_TOKEN` e o CEP de origem (Painel → Configurações → Frete), o checkout mostra as opções
   de entrega (Correios, Jadlog, Loggi…) com preço e prazo para o CEP da cliente, e o carrinho ganha "Calcular frete".
-  Cada produto escolhe uma caixa (P/M/G); as medidas e o peso das caixas ficam nas configurações. O frete grátis
+  Cada produto tem peso e medidas da embalagem (obrigatórios para publicar; atalhos P/M/G das configurações), e a
+  cotação leva em conta todos os itens da sacola. São mostradas 3 opções: Econômico, Padrão e Expresso. O frete grátis
   (acima do valor configurado) zera a opção mais barata. O valor é sempre recalculado no servidor ao fechar o pedido.
   Sem token, ou se o Melhor Envio não responder, vale o frete fixo.

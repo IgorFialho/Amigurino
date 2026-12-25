@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { MAX_FEATURED, PRODUCT_STATUS, formatBRL } from "@/lib/format";
 import { PageHeader, Panel, StatusChip, Empty } from "@/components/admin/ui";
+import { hasMeasures } from "@/lib/shipping";
 import { ProductImage } from "@/components/product-image";
 import { FeaturedToggle, StarIcon } from "@/components/admin/featured-toggle";
 
@@ -99,7 +100,12 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                         {p.madeToOrder ? <span>Sob encomenda</span> : <span className={p.stock <= 2 ? "font-bold text-rose-700" : ""}>{p.stock} un.</span>}
                       </span>
                     </span>
-                    <StatusChip map={PRODUCT_STATUS} value={p.status} />
+                    <span className="flex flex-col items-end gap-1">
+                      <StatusChip map={PRODUCT_STATUS} value={p.status} />
+                      {!hasMeasures(p) && p.status !== "ARCHIVED" && (
+                        <span className="chip ml-1 bg-butter-100 text-butter-700" title="Sem peso/medidas da embalagem: o frete usa a caixa padrão">sem medidas</span>
+                      )}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -143,6 +149,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                     </td>
                     <td className="px-2 py-3">
                       <StatusChip map={PRODUCT_STATUS} value={p.status} />
+                      {!hasMeasures(p) && p.status !== "ARCHIVED" && (
+                        <span className="chip ml-1 bg-butter-100 text-butter-700" title="Sem peso/medidas da embalagem: o frete usa a caixa padrão">sem medidas</span>
+                      )}
                     </td>
                     <td className="px-2 py-3 text-center">
                       <div className="flex justify-center">

@@ -66,12 +66,25 @@ const productSchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   size: z.string().trim().max(120).optional(),
   materials: z.string().trim().max(200).optional(),
-  packageSize: z.enum(["P", "M", "G"]).catch("M"),
+  // frete: peça embalada (vazio = ainda não medido; obrigatório para publicar)
+  weightGrams: z.number().int("Peso: use gramas inteiras (ex.: 350).").min(1).max(30000, "Peso máximo: 30.000 g (30 kg).").nullable(),
+  lengthCm: z.number().min(1, "Medidas: mínimo de 1 cm.").max(100, "Cada medida pode ter no máximo 100 cm.").nullable(),
+  widthCm: z.number().min(1, "Medidas: mínimo de 1 cm.").max(100, "Cada medida pode ter no máximo 100 cm.").nullable(),
+  heightCm: z.number().min(1, "Medidas: mínimo de 1 cm.").max(100, "Cada medida pode ter no máximo 100 cm.").nullable(),
 });
+
+/** "12,5" → 12.5 · vazio → null · texto inválido → NaN (o zod recusa) */
+function measure(v: FormDataEntryValue | null) {
+  const s = String(v ?? "").trim().replace(",", ".");
+  return s === "" ? null : Number(s);
+}
 
 export async function saveProduct(_prev: AdminState, formData: FormData): Promise<AdminState> {
   await requireAdmin();
   const id = (formData.get("id") as string) || undefined;
+
+  const measures = ["weightGrams", "lengthCm", "widthCm", "heightCm"].map((k) => measure(formData.get(k)));
+  if (measures.some((n) => n != null && Number.isNaN(n))) return { error: "Peso e medidas: use só números (ex.: 25 ou 12,5)." };
 
   const parsed = productSchema.safeParse({
     name: formData.get("name"),
@@ -83,7 +96,10 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
     status: formData.get("status"),
     size: formData.get("size") || undefined,
     materials: formData.get("materials") || undefined,
-    packageSize: formData.get("packageSize") || "M",
+    weightGrams: measure(formData.get("weightGrams")),
+    lengthCm: measure(formData.get("lengthCm")),
+    widthCm: measure(formData.get("widthCm")),
+    heightCm: measure(formData.get("heightCm")),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const data = parsed.data;
@@ -109,6 +125,8 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
   }
   // Arquivos novos já foram enviados pelo navegador ao Cloudinary; aqui chegam só os endereços.
   const newMedia = parseUploadedMedia(formData.get("newMedia"));
+  if (data.status === "PUBLISHED" && [data.weightGrams, data.lengthCm, data.widthCm, data.heightCm].some((n) => n == null))
+    return { error: "Para publicar, informe o peso e as medidas da embalagem na seção Frete (são usados no cálculo do frete)." };
   if (data.status === "PUBLISHED") {
     const keptPhotos = id ? await db.productImage.count({ where: { productId: id, id: { in: keepIds }, kind: "IMAGE" } }) : 0;
     if (keptPhotos + newMedia.filter((m) => m.kind === "IMAGE").length === 0) {
@@ -134,7 +152,10 @@ export async function saveProduct(_prev: AdminState, formData: FormData): Promis
     featured,
     size: data.size || null,
     materials: data.materials || null,
-    packageSize: data.packageSize,
+    weightGrams: data.weightGrams,
+    lengthCm: data.lengthCm,
+    widthCm: data.widthCm,
+    heightCm: data.heightCm,
   };
 
   let productId = id;

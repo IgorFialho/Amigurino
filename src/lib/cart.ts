@@ -57,7 +57,12 @@ export type CartLine = {
   quantity: number;
   madeToOrder: boolean;
   productionDays: number;
-  packageSize: string; // caixa do frete: P | M | G
+  packageSize: string; // caixa padrão (P | M | G), usada se faltar medida
+  // peso (g) e medidas (cm) da peça embalada — base do cálculo do frete
+  weightGrams: number | null;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
   available: number; // estoque disponível (Infinity para sob encomenda)
   problem: string | null;
 };
@@ -93,6 +98,10 @@ export async function getCartDetails() {
       madeToOrder: p.madeToOrder,
       productionDays: p.productionDays,
       packageSize: p.packageSize,
+      weightGrams: p.weightGrams,
+      lengthCm: p.lengthCm,
+      widthCm: p.widthCm,
+      heightCm: p.heightCm,
       available,
       problem,
     });

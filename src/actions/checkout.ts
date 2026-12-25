@@ -45,6 +45,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const quote = await quoteShipping(a.cep, cart.lines, cart.subtotalCents);
   const chosen = String(formData.get("shippingOption") ?? "");
   const shipping = quote.options.find((o) => o.id === chosen) ?? (quote.source === "flat" ? quote.options[0] : undefined);
+  if (quote.invalidCep) return { error: "Não encontramos esse CEP. Confira os números do CEP de entrega." };
   if (!shipping) return { error: "Escolha a forma de entrega (os valores do frete podem ter mudado — confira as opções)." };
 
   const mode = paymentsMode();
