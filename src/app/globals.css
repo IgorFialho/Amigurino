@@ -229,6 +229,11 @@
   summary::-webkit-details-marker {
     display: none;
   }
+  /* o Edge coloca o próprio "olho" no campo de senha; usamos o nosso botão */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
 
   /* campo com erro + balão de validação (components/ui/form-validation.tsx) */
   .input[aria-invalid="true"],
